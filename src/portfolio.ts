@@ -4,9 +4,9 @@ export const text = (language: Language, pair: Pair) => pair[language === 'tr' ?
 
 export const pages = [
   { id: 'sohbet', icon: 'chat', label: ['Yeni sohbet', 'New chat'] },
-  { id: 'projeler', icon: 'grid', label: ['Projeler', 'Projects'], intro: ['Mobil finanstan bilgisayarlı görüye, geliştirdiğim ve planladığım projeler.', 'From mobile finance to computer vision: projects I’ve built and am planning.'] },
-  { id: 'deneyim', icon: 'briefcase', label: ['Deneyim', 'Experience'], intro: ['Staj, hackathon, ekip projeleri ve eğitim.', 'Internships, hackathons, team projects, and education.'] },
-  { id: 'hakkinda', icon: 'user', label: ['Hakkında', 'About'], intro: ['Fullstack çalışan, yapay zekâya meraklı bir yazılım mühendisliği öğrencisi.', 'A software engineering student who works full-stack and is curious about AI.'] },
+  { id: 'projeler', icon: 'grid', label: ['Projeler', 'Projects'], intro: ['Yaptıklarım ve sırada olanlar.', 'What I’ve built and what’s next.'] },
+  { id: 'deneyim', icon: 'briefcase', label: ['Deneyim', 'Experience'], intro: ['Staj, hackathon, ekip işleri ve okul.', 'Internships, hackathons, team work, and school.'] },
+  { id: 'hakkinda', icon: 'user', label: ['Hakkında', 'About'], intro: ['Kısaca ben.', 'Me, in short.'] },
   { id: 'yorumlar', icon: 'note', label: ['Yorum Bırak', 'Guestbook'], intro: ['Buraya kadar geldiysen, küçük bir iz bırakabilirsin.', 'If you’ve made it this far, feel free to leave a little note.'] },
   { id: 'iletisim', icon: 'mail', label: ['İletişim', 'Contact'], intro: ['Bir fikir, bir soru ya da sadece merhaba demek için.', 'For an idea, a question, or just to say hello.'] },
 ] as const
@@ -138,42 +138,42 @@ export const jobs = [
     icon: 'briefcase', company: 'KPMG', current: false,
     role: ['Stajyer, IT Denetimi', 'Intern, IT Audit'],
     period: ['Tem 2026 – Ağu 2026', 'Jul 2026 – Aug 2026'],
-    summary: ['IT Applications biriminde, Global Problem Solutions ekibinde IT denetimi çalışmalarında yer aldım. KPMG Clara ve Azure platformlarıyla çalıştım.', 'Worked on IT audit engagements with the Global Problem Solutions team in the IT Applications unit, using the KPMG Clara and Azure platforms.'],
+    summary: ['IT denetimi projelerinde yer aldım; KPMG Clara ve Azure üzerinde çalıştım.', 'Took part in IT audit engagements, working with KPMG Clara and Azure.'],
     stack: ['IT denetimi', 'KPMG Clara', 'Azure'],
   },
   {
     icon: 'box', company: 'İNÜ-SKOP', current: true,
     role: ['Frontend geliştirici ve proje lideri', 'Frontend developer and project lead'],
     period: ['Ekip projesi · devam ediyor', 'Team project · ongoing'],
-    summary: ['Üniversitenin SKS birimi ile öğrenci toplulukları için geliştirilen platformda Flutter Web istemcisini geliştiriyor ve ekibin yol haritasını yönetiyorum.', 'Building the Flutter Web client and steering the team roadmap for a platform that connects the university’s SKS office with student clubs.'],
+    summary: ['Öğrenci toplulukları için yaptığımız platformda Flutter Web tarafını yazıyor, ekibin yol haritasını da ben belirliyorum.', 'I write the Flutter Web side of a platform we’re building for student clubs and set the team’s roadmap.'],
     stack: ['Flutter Web', 'Spring Boot', 'PostgreSQL'],
   },
   {
     icon: 'activity', company: 'ESA Veri Analizi Hackathonu', current: false,
     role: ['Katılımcı · Avicenna takımı', 'Participant · Team Avicenna'],
     period: ['2026', '2026'],
-    summary: ['Avrupa Uzay Ajansı’nın veri setlerini takım olarak analiz edip işledik.', 'Analyzed and processed European Space Agency datasets as a team.'],
+    summary: ['Takımca Avrupa Uzay Ajansı’nın veri setleri üzerinde çalıştık.', 'Worked as a team on European Space Agency datasets.'],
     stack: ['Python', 'Veri analizi'],
   },
   {
     icon: 'user', company: 'Okçuluk topluluğu', current: true,
     role: ['Topluluk yöneticisi', 'Club manager'],
     period: ['Devam ediyor', 'Ongoing'],
-    summary: ['Üniversitedeki okçuluk topluluğunu yönetiyor ve yarışmalara katılıyorum.', 'I run the university archery club and compete in tournaments.'],
+    summary: ['Topluluğu yönetiyorum, fırsat buldukça yarışmalara da katılıyorum.', 'I run the club and compete when I get the chance.'],
     stack: ['Liderlik', 'Organizasyon'],
   },
   {
     icon: 'file', company: 'İnönü Üniversitesi', current: true,
     role: ['Yazılım Mühendisliği, lisans', 'B.Sc. Software Engineering'],
     period: ['4. sınıf · devam ediyor', '4th year · ongoing'],
-    summary: ['Makine öğrenmesi, bilgisayarlı görü, veri tabanı yönetim sistemleri, mobil yazılım geliştirme, yazılım doğrulama ve bilgi güvenliği derslerini aldım.', 'Coursework includes machine learning, computer vision, database systems, mobile development, software verification and validation, and information security.'],
+    summary: ['Son sınıftayım; derslerde en çok makine öğrenmesi ve bilgisayarlı görüye ağırlık verdim.', 'Final year; in my coursework I leaned most into machine learning and computer vision.'],
     stack: ['Makine öğrenmesi', 'Bilgisayarlı görü', 'DevOps'],
   },
 ] as const
 
 export const bio = [
-  ['Alanyalıyım; İnönü Üniversitesi Yazılım Mühendisliği 4. sınıf öğrencisiyim. Fullstack çalışıyorum ve yapay zekânın pratik uygulamalarına ilgi duyuyorum.', 'I’m from Alanya and a fourth-year Software Engineering student at İnönü University. I work full-stack and I’m interested in practical applications of AI.'],
-  ['Mobil finanstan bilgisayarlı görüye, web erişilebilirliğinden Windows masaüstü araçlarına kadar farklı alanlarda ürünler geliştiriyorum. Hedefim ölçeklenebilir yazılım çözümleri üretmek ve makine öğrenmesini gerçek problemlere uygulamak.', 'I build products across mobile finance, computer vision, web accessibility, and Windows desktop tools. My goal is to ship scalable software and apply machine learning to real problems.'],
+  ['İnönü Üniversitesi’nde Yazılım Mühendisliği son sınıftayım. Çoğunlukla backend ve mobil tarafta çalışıyorum; son zamanlarda kafamı en çok yoran şey, yapay zekâyı bir ürünün içinde gerçekten işe yarar hale getirmek.', 'I’m a final-year Software Engineering student at İnönü University. I mostly work on backend and mobile, and lately what keeps me busy is making AI actually useful inside a product.'],
+  ['Fiş okuyan bir harcama uygulaması, pistte yabancı cisim arayan bir görüntü işleme sistemi, web sitelerinin erişilebilirliğini denetleyen bir araç… Projelerim birbirinden farklı ama hepsi elle tutulur bir sorundan çıktı. Ben de en çok böyle işlerden keyif alıyorum.', 'A receipt-reading expense app, a vision system that spots debris on runways, a tool that audits website accessibility… My projects are all different, but each started from a concrete problem. That’s the kind of work I enjoy most.'],
 ] as const
 
 export const techStack = [
