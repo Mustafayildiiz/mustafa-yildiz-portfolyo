@@ -213,7 +213,7 @@ const recovery = [
   { label: ['Yorum bırak', 'Leave a note'], command: 'guestbook' },
   { label: ['Mail gönder', 'Write an email'], command: 'mail' },
 ] as const
-const chipStrip = 'flex max-w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain px-1 py-1 snap-x snap-proximity [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:shrink-0 [&>button]:snap-start [&>button]:whitespace-nowrap md:flex-wrap md:justify-center'
+const chipStrip = 'flex max-w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain px-1 py-1 snap-x snap-proximity [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:shrink-0 [&>button]:snap-start [&>button]:whitespace-nowrap max-md:[&>button]:[translate:none] md:flex-wrap md:justify-center md:overflow-visible'
 
 function readRoute() {
   const path = window.location.hash.replace(/^#\/?/, '')
