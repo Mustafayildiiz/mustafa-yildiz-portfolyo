@@ -7,6 +7,7 @@ Sohbet arayüzlü kişisel portfolyo sitesi. Tasarım Figma'da (Figma Make kod k
 - **Sohbet:** Tarayıcıda çalışan, anahtar kelime eşleştirmeli hazır cevaplar. API anahtarı gerektirmez.
 - **Sayfalar:** Projeler, proje detayları, Deneyim, Hakkında, Yorum Bırak, İletişim. Yönlendirme `#/...` hash adresleriyle yapılır.
 - **Yorumlar:** Upstash Redis'te tutulur. Yeni not "onay bekliyor" durumunda kaydedilir ve `/yonetim` sayfasından onaylanınca yayınlanır.
+- **GitHub etkinliği:** Hakkında sayfasında ve GitHub önizlemesinde katkı takvimi, bu ayın commit dağılımı ve yeni depolar. Veri sunucuda GitHub GraphQL API'sinden çekilir, CDN'de bir saat önbelleğe alınır. `GITHUB_TOKEN` yoksa bölüm gizlenir.
 - **Tema ve dil:** Koyu/açık tema, TR/EN.
 
 ## Yığın
@@ -27,6 +28,7 @@ Tüm metinler `src/portfolio.ts` içinde: projeler, deneyim, biyografi, teknoloj
 1. Vercel'de **Add New → Project** ile bu GitHub deposunu içe aktar. Framework otomatik olarak Next.js seçilir.
 2. Proje sayfasında **Storage → Upstash (Redis)** ile ücretsiz bir veritabanı oluşturup projeye bağla. `KV_REST_API_URL` ve `KV_REST_API_TOKEN` değişkenleri otomatik eklenir.
 3. **Settings → Environment Variables** altına `ADMIN_TOKEN` ekle: en az 24 karakterlik, tahmin edilemez bir anahtar.
+   GitHub etkinliği için `GITHUB_TOKEN` da ekle: GitHub'da fine-grained bir token, "Public repositories" erişimiyle, ek izin gerekmez.
 4. Yeniden dağıt (Redeploy). `main` dalına yapılan her push otomatik yayınlanır.
 
 ## Yorum onayı

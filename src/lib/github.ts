@@ -1,0 +1,78 @@
+import type { GithubActivity } from '@/githubTypes'
+
+const LOGIN = 'Mustafayildiiz'
+const LEVELS = { NONE: 0, FIRST_QUARTILE: 1, SECOND_QUARTILE: 2, THIRD_QUARTILE: 3, FOURTH_QUARTILE: 4 } as const
+
+const QUERY = `query($login: String!, $from: DateTime!, $to: DateTime!) {
+  user(login: $login) {
+    year: contributionsCollection {
+      contributionCalendar { totalContributions weeks { contributionDays { date contributionCount contributionLevel } } }
+    }
+    month: contributionsCollection(from: $from, to: $to) {
+      restrictedContributionsCount
+      commitContributionsByRepository(maxRepositories: 8) {
+        repository { nameWithOwner url isPrivate }
+        contributions { totalCount }
+      }
+      repositoryContributions(first: 6, orderBy: { direction: DESC }) {
+        totalCount
+        nodes { occurredAt repository { nameWithOwner url isPrivate primaryLanguage { name color } } }
+      }
+    }
+  }
+}`
+
+type Level = keyof typeof LEVELS
+type Response = {
+  data?: { user: {
+    year: { contributionCalendar: { totalContributions: number; weeks: { contributionDays: { date: string; contributionCount: number; contributionLevel: Level }[] }[] } }
+    month: {
+      restrictedContributionsCount: number
+      commitContributionsByRepository: { repository: { nameWithOwner: string; url: string; isPrivate: boolean }; contributions: { totalCount: number } }[]
+      repositoryContributions: { totalCount: number; nodes: { occurredAt: string; repository: { nameWithOwner: string; url: string; isPrivate: boolean; primaryLanguage: { name: string; color: string | null } | null } }[] }
+    }
+  } | null }
+  errors?: { message: string }[]
+}
+
+export class GithubUnavailable extends Error {}
+
+/** Contribution calendar for the last year plus this month's activity, as shown on the GitHub profile. */
+export async function fetchGithubActivity(now = new Date()): Promise<GithubActivity> {
+  const token = process.env.GITHUB_TOKEN
+  if (!token) throw new GithubUnavailable('GITHUB_TOKEN is not set')
+  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
+  const response = await fetch('https://api.github.com/graphql', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'User-Agent': 'portfolio-site' },
+    body: JSON.stringify({ query: QUERY, variables: { login: LOGIN, from: from.toISOString(), to: now.toISOString() } }),
+    cache: 'no-store',
+  })
+  if (!response.ok) throw new Error(`GitHub responded ${response.status}`)
+  const body = await response.json() as Response
+  const user = body.data?.user
+  if (!user) throw new Error(body.errors?.map(error => error.message).join('; ') || 'GitHub user not found')
+
+  const { year, month } = user
+  const commits = month.commitContributionsByRepository.filter(item => !item.repository.isPrivate)
+  return {
+    login: LOGIN,
+    total: year.contributionCalendar.totalContributions,
+    weeks: year.contributionCalendar.weeks.map(week => week.contributionDays.map(day => ({ date: day.date, count: day.contributionCount, level: LEVELS[day.contributionLevel] ?? 0 }))),
+    month: {
+      start: from.toISOString().slice(0, 10),
+      commits: commits.reduce((sum, item) => sum + item.contributions.totalCount, 0),
+      // Contributions to private repositories GitHub reports only as a number, without repository names.
+      privateContributions: month.restrictedContributionsCount,
+      repositories: commits.map(item => ({ name: item.repository.nameWithOwner, url: item.repository.url, count: item.contributions.totalCount })),
+      created: month.repositoryContributions.nodes.filter(node => !node.repository.isPrivate).map(node => ({
+        name: node.repository.nameWithOwner,
+        url: node.repository.url,
+        date: node.occurredAt.slice(0, 10),
+        language: node.repository.primaryLanguage?.name ?? null,
+        color: node.repository.primaryLanguage?.color ?? null,
+      })),
+    },
+    fetchedAt: now.toISOString(),
+  }
+}

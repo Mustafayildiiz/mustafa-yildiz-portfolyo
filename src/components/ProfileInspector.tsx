@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react'
 import { bio, jobs, projects, text } from '../portfolio'
 import type { Language, Social } from '../portfolio'
+import { ContributionCalendar, GithubSummary, MonthActivity, useGithubActivity } from './GithubActivity'
 
 export default function ProfileInspector({ item, open, mobile, language, avatar, icon, close, closeRef }: {
   item: Social | null
@@ -50,6 +51,7 @@ export function ProfileContent({ item, language, avatar, icon }: { item: Social;
                 <p className="text-sm leading-relaxed text-sub">{text(language, bio[0])}</p>
               </div>
             </div>
+            {item.name === 'GitHub' && <GithubPreview language={language}/>}
             {item.name === 'GitHub' && <div className="mt-5 space-y-4">
               <h3 className="text-sm font-semibold">{t('Öne çıkan depolar', 'Featured repositories')}</h3>
               <div className="grid gap-2">{repos.map(project => <a key={project.slug} href={project.repo} target="_blank" rel="noreferrer" className="tactile block rounded-xl border border-line bg-(--surface) p-3 hover:bg-hover"><h4 className="flex items-center gap-2 text-sm font-semibold">{icon('code')}{project.repo?.split('/').pop()}</h4><p className="mt-1 text-sm text-sub">{text(language, project.caption)}</p><span className="mt-2 block font-mono text-xs text-quiet">{project.stack[0]}</span></a>)}</div>
@@ -57,4 +59,16 @@ export function ProfileContent({ item, language, avatar, icon }: { item: Social;
             {item.name === 'LinkedIn' && <div className="mt-5 space-y-3"><h3 className="text-sm font-semibold">{t('Deneyim özeti', 'Experience snapshot')}</h3>{jobs.slice(0, 3).map(job => <article key={job.company} className="flex items-start gap-3 rounded-xl border border-line bg-(--surface) p-3"><span className="mt-0.5">{icon(job.icon)}</span><div><h4 className="text-sm font-semibold">{text(language, job.role)}</h4><p className="mt-0.5 text-sm text-sub">{job.company} · {text(language, job.period)}</p></div></article>)}</div>}
             {item.name === 'Kaggle' && <div className="mt-5 space-y-3"><h3 className="text-sm font-semibold">{t('Veri bilimi ve makine öğrenmesi', 'Data science and machine learning')}</h3><p className="text-sm leading-relaxed text-sub">{t('Veri analizi, derin öğrenme ve bilgisayarlı görü çalışmaları.', 'Data analysis, deep learning, and computer vision work.')}</p><div className="flex flex-wrap gap-2">{['Python', 'PyTorch', 'TensorFlow', 'YOLO'].map(label => <span key={label} className="rounded-full border border-line bg-tint px-2.5 py-1 font-mono text-xs text-sub">{label}</span>)}</div></div>}
   </>
+}
+
+function GithubPreview({ language }: { language: Language }) {
+  const t = (tr: string, en: string) => language === 'tr' ? tr : en
+  const github = useGithubActivity()
+  if (github.status === 'error') return null
+  if (github.status === 'loading') return <div aria-hidden="true" className="mt-5 h-32 animate-pulse rounded-2xl bg-(--gh-0)"/>
+  return <div className="@container mt-5 space-y-4 rounded-2xl border border-line bg-(--surface) p-4">
+    <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{t('Katkılar', 'Contributions')}</h3><GithubSummary data={github.data} language={language}/></div>
+    <ContributionCalendar data={github.data} language={language}/>
+    <div className="border-t border-line pt-4"><MonthActivity data={github.data} language={language} compact/></div>
+  </div>
 }

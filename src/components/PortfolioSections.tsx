@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { bio, jobs, projects, techStack, text } from '../portfolio'
 import type { Language } from '../portfolio'
 import { glassTilt } from './WorkspaceMotion'
+import { ContributionCalendar, GithubSummary, MonthActivity, useGithubActivity } from './GithubActivity'
 
 type SectionProps = {
   language: Language
@@ -56,7 +57,28 @@ export function AboutBento({ language, icon, avatar }: SectionProps & { avatar: 
       <span className={eyebrow}>04 / {t('Şu An', 'Now')}</span><h2 className={`mt-2 ${titleClass}`}>{t('Odak alanları', 'Current focus')}</h2>
       <ul className="mt-3 divide-y divide-(--line)">{focusAreas.map((item, i) => <li key={item.icon} className="grid grid-cols-[auto_1fr] items-start gap-3 py-3"><span className="pt-0.5 font-mono text-xs text-quiet">0{i + 1}</span><div><h3 className="text-sm font-semibold">{text(language, item.name)}</h3><p className="mt-0.5 text-sm leading-relaxed text-sub">{text(language, item.detail)}</p></div></li>)}</ul>
     </section>
+    <GithubSection language={language} icon={icon}/>
   </div>
+}
+
+/** Hidden until the data arrives, and stays hidden if GitHub is not configured or unreachable. */
+function GithubSection({ language, icon }: SectionProps) {
+  const t = (tr: string, en: string) => language === 'tr' ? tr : en
+  const github = useGithubActivity()
+  if (github.status === 'error') return null
+  return <section {...glassTilt} aria-busy={github.status === 'loading'} className={`${panel} @container @min-[700px]:col-span-12`}>
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div><span className={eyebrow}>05 / GitHub</span><h2 className={`mt-2 ${titleClass}`}>{t('GitHub etkinliği', 'GitHub activity')}</h2></div>
+      {github.status === 'ready' && <a href={`https://github.com/${github.data.login}`} target="_blank" rel="noreferrer" className="tactile flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-medium text-sub hover:bg-hover hover:text-ink">@{github.data.login}{icon('external')}</a>}
+    </div>
+    {github.status === 'loading'
+      ? <div aria-hidden="true" className="mt-4 h-36 animate-pulse rounded-xl bg-(--gh-0)"/>
+      : <>
+        <div className="mt-3"><GithubSummary data={github.data} language={language}/></div>
+        <div className="mt-4"><ContributionCalendar data={github.data} language={language}/></div>
+        <div className="mt-5 border-t border-line pt-5"><MonthActivity data={github.data} language={language}/></div>
+      </>}
+  </section>
 }
 
 export function ExperienceTimeline({ language, icon }: SectionProps) {

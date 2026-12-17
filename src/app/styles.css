@@ -341,6 +341,7 @@
     --ambient-opacity: .22;
     --scroll-thumb: rgb(255 255 255 / .24);
     --card-sheen: rgb(255 255 255 / .075);
+    --gh-0: rgb(255 255 255 / .07); --gh-1: #0e4429; --gh-2: #006d32; --gh-3: #26a641; --gh-4: #39d353;
   }
   :is(:root, [data-portfolio])[data-theme='light'] {
     color-scheme: light;
@@ -358,6 +359,7 @@
     --ambient-opacity: .28;
     --scroll-thumb: rgb(0 0 0 / .23);
     --card-sheen: rgb(64 64 64 / .055);
+    --gh-0: rgb(15 23 20 / .08); --gh-1: #9be9a8; --gh-2: #40c463; --gh-3: #30a14e; --gh-4: #216e39;
   }
   html { -webkit-font-smoothing: antialiased; background: var(--canvas); }
   ::-webkit-scrollbar { width: 4px; height: 4px; }
