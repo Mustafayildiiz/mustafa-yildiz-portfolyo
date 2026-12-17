@@ -1,0 +1,31 @@
+# Mustafa Yıldız · Portfolyo
+
+Sohbet arayüzlü kişisel portfolyo sitesi. Tasarım Figma'da (Figma Make kod katmanı) hazırlandı. Next.js'e taşınırken Payload CMS kaldırıldı.
+
+- **Sohbet:** Tarayıcıda çalışan, anahtar kelime eşleştirmeli hazır cevaplar. API anahtarı gerektirmez.
+- **Sayfalar:** Projeler, proje detayları, Deneyim, Hakkında, Yorum Bırak, İletişim. Yönlendirme `#/...` hash adresleriyle yapılır.
+- **Yorumlar:** Upstash Redis'te tutulur. Yeni not "onay bekliyor" durumunda kaydedilir ve `/yonetim` sayfasından onaylanınca yayınlanır.
+- **Tema ve dil:** Koyu/açık tema, TR/EN.
+
+## Yığın
+Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · TypeScript · Upstash Redis · Vercel
+
+## Çalıştırma
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # üretim derlemesi
+```
+Yerelde yorumları denemek için `.env.example` dosyasını `.env.local` adıyla kopyalayıp doldur. Değişkenler boşsa site çalışır, yalnızca yorum listesi "yüklenemedi" uyarısı gösterir.
+
+## İçeriği düzenleme
+Tüm metinler `src/portfolio.ts` içinde: projeler, deneyim, biyografi, teknoloji yığını, bağlantılar, e-posta. Proje görselleri `public/projects/`, arka plan ve avatar `public/portfolio/` altında.
+
+## Vercel'e yayınlama
+1. Vercel'de **Add New → Project** ile bu GitHub deposunu içe aktar. Framework otomatik olarak Next.js seçilir.
+2. Proje sayfasında **Storage → Upstash (Redis)** ile ücretsiz bir veritabanı oluşturup projeye bağla. `KV_REST_API_URL` ve `KV_REST_API_TOKEN` değişkenleri otomatik eklenir.
+3. **Settings → Environment Variables** altına `ADMIN_TOKEN` ekle: en az 24 karakterlik, tahmin edilemez bir anahtar.
+4. Yeniden dağıt (Redeploy). `main` dalına yapılan her push otomatik yayınlanır.
+
+## Yorum onayı
+`/yonetim` adresine gir, `ADMIN_TOKEN` değerini yaz. Bekleyen notları onaylayabilir ya da silebilir, yayındaki notları kaldırabilirsin. Aynı adresten 10 dakikada en fazla 5 not gönderilebilir.
