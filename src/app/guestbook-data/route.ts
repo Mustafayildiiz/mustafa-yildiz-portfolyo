@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   try {
     const notes = (await listNotes('approved')).map(({ id, name, message, createdAt }) => ({ id, name, message, createdAt }))
-    return Response.json({ notes }, { headers: { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=300' } })
+    return Response.json({ notes }, { headers: { 'Cache-Control': 'public, s-maxage=10, stale-while-revalidate=30' } })
   } catch (error) {
     if (!(error instanceof GuestbookUnavailable)) console.error('guestbook GET failed', error)
     return Response.json({ error: 'unavailable' }, { status: 503 })
