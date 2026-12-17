@@ -1,5 +1,7 @@
 # Mustafa Yıldız · Portfolyo
 
+**Canlı:** https://mustafa-yildiz-portfolyo.vercel.app
+
 Sohbet arayüzlü kişisel portfolyo sitesi. Tasarım Figma'da (Figma Make kod katmanı) hazırlandı. Next.js'e taşınırken Payload CMS kaldırıldı.
 
 - **Sohbet:** Tarayıcıda çalışan, anahtar kelime eşleştirmeli hazır cevaplar. API anahtarı gerektirmez.
