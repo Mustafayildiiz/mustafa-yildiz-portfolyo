@@ -31,3 +31,6 @@ Tüm metinler `src/portfolio.ts` içinde: projeler, deneyim, biyografi, teknoloj
 
 ## Yorum onayı
 `/yonetim` adresine gir, `ADMIN_TOKEN` değerini yaz. Bekleyen notları onaylayabilir ya da silebilir, yayındaki notları kaldırabilirsin. Aynı adresten 10 dakikada en fazla 5 not gönderilebilir.
+
+## Lisans
+MIT. Ayrıntılar `LICENSE` dosyasında. Fotoğraflar ve proje görselleri bu lisansın kapsamında değildir.
