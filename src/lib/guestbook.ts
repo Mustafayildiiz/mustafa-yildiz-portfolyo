@@ -1,9 +1,16 @@
 import { Redis } from '@upstash/redis'
 import { timingSafeEqual } from 'node:crypto'
+import { cleanLinks, publicLinks, type NoteLinks } from '@/noteLinks'
 
 export type NoteStatus = 'pending' | 'approved'
-export type StoredNote = { id: string; name: string; message: string; createdAt: string; status: NoteStatus }
-export type PublicNote = Omit<StoredNote, 'status'>
+export type StoredNote = { id: string; name: string; message: string; createdAt: string; status: NoteStatus; links?: NoteLinks; editedAt?: string }
+export type PublicNote = Pick<StoredNote, 'id' | 'name' | 'message' | 'createdAt' | 'links'>
+export type NoteInput = { name: string; message: string; links: NoteLinks }
+
+export const toPublic = ({ id, name, message, createdAt, links }: StoredNote): PublicNote => {
+  const shown = publicLinks(links)
+  return shown ? { id, name, message, createdAt, links: shown } : { id, name, message, createdAt }
+}
 
 const NOTES = 'guestbook:notes'
 const queue = (status: NoteStatus) => `guestbook:${status}`
@@ -40,14 +47,16 @@ export async function listNotes(status: NoteStatus, limit = 100): Promise<Stored
   })
 }
 
-export function validateNote(body: unknown): { name: string; message: string } | null {
+export function validateNote(body: unknown): NoteInput | null {
   if (!body || typeof body !== 'object') return null
-  const { name, message } = body as Record<string, unknown>
+  const { name, message, links } = body as Record<string, unknown>
   if (typeof name !== 'string' || typeof message !== 'string') return null
   const cleanName = name.trim().replace(/\s+/g, ' ')
   const cleanMessage = message.trim()
   if (!cleanName || cleanName.length > 50 || !cleanMessage || cleanMessage.length > 350) return null
-  return { name: cleanName, message: cleanMessage }
+  const cleaned = cleanLinks(links)
+  if (!cleaned) return null
+  return { name: cleanName, message: cleanMessage, links: cleaned }
 }
 
 /** At most 5 notes per address every 10 minutes. */
@@ -58,8 +67,10 @@ export async function allowSubmission(address: string) {
   return count <= 5
 }
 
-export async function createNote(name: string, message: string): Promise<StoredNote> {
-  const note: StoredNote = { id: crypto.randomUUID(), name, message, createdAt: new Date().toISOString(), status: 'pending' }
+const withLinks = (links: NoteLinks) => Object.keys(links).length ? { links } : {}
+
+export async function createNote({ name, message, links }: NoteInput): Promise<StoredNote> {
+  const note: StoredNote = { id: crypto.randomUUID(), name, message, createdAt: new Date().toISOString(), status: 'pending', ...withLinks(links) }
   const tx = db().multi()
   tx.hset(NOTES, { [note.id]: JSON.stringify(note) })
   tx.zadd(queue('pending'), { score: Date.parse(note.createdAt), member: note.id })
@@ -78,6 +89,16 @@ export async function moderate(id: string, action: 'approve' | 'reject'): Promis
     tx.zadd(queue('approved'), { score: Date.parse(note.createdAt), member: id })
   } else tx.hdel(NOTES, id)
   await tx.exec()
+  return true
+}
+
+/** Rewrites a note's text and links; keeps id, date and status. */
+export async function updateNote(id: string, input: NoteInput): Promise<boolean> {
+  const note = parse(await db().hget(NOTES, id))
+  if (!note) return false
+  const { links: _old, ...rest } = note
+  const next: StoredNote = { ...rest, name: input.name, message: input.message, editedAt: new Date().toISOString(), ...withLinks(input.links) }
+  await db().hset(NOTES, { [id]: JSON.stringify(next) })
   return true
 }
 

@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
+import { EMAIL_MAX, LINK_MAX, linkFields, linksFromForm, type NoteLinks } from '@/noteLinks'
 
-type Note = { id: string; name: string; message: string; createdAt: string; status: 'pending' | 'approved' }
+type Note = { id: string; name: string; message: string; createdAt: string; status: 'pending' | 'approved'; links?: NoteLinks; editedAt?: string }
 type Lists = { pending: Note[]; approved: Note[] }
 
 const TOKEN_KEY = 'portfolio-admin-token'
+const field = 'min-h-11 w-full rounded-xl border border-line bg-tint px-3.5 py-2 text-base sm:text-sm'
 const button = 'tactile inline-flex min-h-10 items-center rounded-xl border border-line bg-tint px-3.5 text-sm font-semibold hover:bg-hover disabled:opacity-60'
 const date = (value: string) => new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
 
@@ -22,6 +24,8 @@ export default function Moderation() {
   const [lists, setLists] = useState<Lists | null>(null)
   const [state, setState] = useState<'idle' | 'loading' | 'error' | 'denied'>('idle')
   const [busy, setBusy] = useState('')
+  const [editing, setEditing] = useState('')
+  const [editError, setEditError] = useState('')
 
   const load = useCallback(async (key: string) => {
     setState('loading')
@@ -43,6 +47,28 @@ export default function Moderation() {
     if (response?.ok) await load(token)
     else setState('error')
   }
+
+  async function save(event: FormEvent<HTMLFormElement>, id: string) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    const note = { name: String(data.get('name') ?? ''), message: String(data.get('message') ?? ''), links: linksFromForm(data) }
+    setBusy(id); setEditError('')
+    const response = await fetch('/api/yonetim', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id, action: 'edit', note }) }).catch(() => null)
+    setBusy('')
+    if (response?.ok) { setEditing(''); await load(token) }
+    else if (response?.status === 400) setEditError('Ad, mesaj veya bağlantılardan biri geçersiz. LinkedIn ve GitHub bağlantısı kendi sitelerine ait olmalı.')
+    else setState('error')
+  }
+
+  const editor = (note: Note) => <form onSubmit={event => void save(event, note.id)} className="grid gap-3">
+    <label className="grid gap-1.5 text-sm font-medium">Ad<input name="name" defaultValue={note.name} maxLength={50} required className={field}/></label>
+    <label className="grid gap-1.5 text-sm font-medium">Mesaj<textarea name="message" defaultValue={note.message} maxLength={350} rows={4} required className={`${field} resize-y`}/></label>
+    <div className="grid gap-3 sm:grid-cols-2">{linkFields.map(item => <label key={item.key} className="grid gap-1.5 text-sm font-medium">{item.label[0]}{!item.public && <span className="-mt-1 text-xs font-normal text-quiet">Sitede görünmez</span>}<input name={`link_${item.key}`} type={item.type === 'email' ? 'email' : 'text'} defaultValue={note.links?.[item.key] ?? ''} maxLength={item.type === 'email' ? EMAIL_MAX : LINK_MAX} placeholder={item.placeholder} className={field}/></label>)}</div>
+    {editError && <p role="alert" className="text-sm text-sub">{editError}</p>}
+    <div className="flex flex-wrap gap-2"><button className={`${button} !bg-ink !text-canvas`} disabled={busy === note.id}>{busy === note.id ? 'Kaydediliyor…' : 'Kaydet'}</button><button type="button" className={button} onClick={() => { setEditing(''); setEditError('') }}>Vazgeç</button></div>
+  </form>
+
+  const editButton = (note: Note) => <button className={button} disabled={busy === note.id} onClick={() => { setEditing(note.id); setEditError('') }}>Düzenle</button>
 
   function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -68,23 +94,27 @@ export default function Moderation() {
       {state === 'error' && <p role="alert" className="mt-4 text-sm text-sub">Sunucuya ulaşılamadı ya da veritabanı ayarlı değil. Tekrar dene.</p>}
 
       {token && lists && <>
-        <Section title="Onay bekleyenler" notes={lists.pending} busy={busy} empty="Bekleyen not yok." actions={note => <>
+        <Section title="Onay bekleyenler" notes={lists.pending} busy={busy} editing={editing} editor={editor} empty="Bekleyen not yok." actions={note => <>
           <button className={`${button} !bg-ink !text-canvas`} disabled={busy === note.id} onClick={() => act(note.id, 'approve')}>Onayla</button>
+          {editButton(note)}
           <button className={button} disabled={busy === note.id} onClick={() => act(note.id, 'reject')}>Sil</button>
         </>}/>
-        <Section title="Yayında" notes={lists.approved} busy={busy} empty="Yayınlanmış not yok." actions={note => <button className={button} disabled={busy === note.id} onClick={() => act(note.id, 'reject')}>Yayından kaldır</button>}/>
+        <Section title="Yayında" notes={lists.approved} busy={busy} editing={editing} editor={editor} empty="Yayınlanmış not yok." actions={note => <>{editButton(note)}<button className={button} disabled={busy === note.id} onClick={() => act(note.id, 'reject')}>Yayından kaldır</button></>}/>
       </>}
     </div>
   </main>
 }
 
-function Section({ title, notes, empty, actions }: { title: string; notes: Note[]; busy: string; empty: string; actions: (note: Note) => ReactNode }) {
+function Section({ title, notes, empty, actions, editing, editor }: { title: string; notes: Note[]; busy: string; empty: string; actions: (note: Note) => ReactNode; editing: string; editor: (note: Note) => ReactNode }) {
   return <section className="mt-8">
     <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">{title}<span className="rounded-full border border-line bg-tint px-2 py-0.5 font-mono text-xs text-quiet">{notes.length}</span></h2>
     {notes.length === 0 ? <p className="text-sm text-sub">{empty}</p> : <ul className="grid gap-3">{notes.map(note => <li key={note.id} className="glass rounded-2xl p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{note.name}</h3><time dateTime={note.createdAt} className="text-sm text-quiet">{date(note.createdAt)}</time></div>
-      <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere text-sub">{note.message}</p>
-      <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">{actions(note)}</div>
+      {editing === note.id ? editor(note) : <>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{note.name}</h3><time dateTime={note.createdAt} className="text-sm text-quiet">{date(note.createdAt)}{note.editedAt && ' · düzenlendi'}</time></div>
+        <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere text-sub">{note.message}</p>
+        {note.links && Object.keys(note.links).length > 0 && <dl className="mt-3 grid gap-1 text-sm">{linkFields.filter(item => note.links?.[item.key]).map(item => <div key={item.key} className="flex min-w-0 gap-2"><dt className="shrink-0 text-quiet">{item.label[0]}{!item.public && ' (gizli)'}</dt><dd className="min-w-0 truncate"><a className="underline decoration-line underline-offset-4 hover:text-ink" href={item.key === 'email' ? `mailto:${note.links![item.key]}` : note.links![item.key]} target="_blank" rel="noopener noreferrer nofollow">{note.links![item.key]}</a></dd></div>)}</dl>}
+        <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">{actions(note)}</div>
+      </>}
     </li>)}</ul>}
   </section>
 }

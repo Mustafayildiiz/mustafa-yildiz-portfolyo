@@ -10,6 +10,8 @@ import Landscape from './components/Landscape'
 import Preview from './components/ProjectPreview'
 import ProfileInspector, { ProfileContent } from './components/ProfileInspector'
 import { Floating, HoldLink, SidebarNavigation, glassTilt, magnetic } from './components/WorkspaceMotion'
+import { NoteLinkFields, NoteLinkIcons } from './components/NoteLinkFields'
+import { linksFromForm, publicLinks, type NoteLinks } from './noteLinks'
 import { AboutBento, ExperienceTimeline } from './components/PortfolioSections'
 import { ActionSurface, GuestCard, MailCard, chatButton } from './components/ChatCards'
 import { downloadResume, mailto, normalizePrompt, parseChat, parseGuest } from './chatActions'
@@ -198,7 +200,7 @@ function Modal({ children, onClose, label, className = '', drawer = false, windo
 }
 
 type Turn = ChatResult & { prompt: string; newest: number; model: string; followups?: string[]; noteSent?: boolean }
-type Note = { id: string; name: string; message: string; createdAt: string; messageEn?: string | null }
+type Note = { id: string; name: string; message: string; createdAt: string; messageEn?: string | null; links?: NoteLinks }
 
 function shortTitle(prompt: string) {
   const words = prompt.trim().split(/\s+/)
@@ -695,11 +697,11 @@ export default function App() {
     return <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold tracking-tight">{active !== undefined && <Dot active={active}/>} {value}{count !== undefined && <span className="rounded-full border border-line bg-tint px-2 py-0.5 font-mono text-xs text-quiet">{count}</span>}</h2>
   }
 
-  async function saveNote(name: string, message: string) {
-    const response = await fetch('/guestbook-data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, message }) })
+  async function saveNote(name: string, message: string, links: NoteLinks = {}) {
+    const response = await fetch('/guestbook-data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, message, links }) })
     if (!response.ok) throw new Error(response.status === 400 ? 'invalid_note' : response.status === 429 ? 'rate_limited' : 'unavailable')
     const receipt: Pick<Note, 'id' | 'createdAt'> = await response.json()
-    setPendingNotes(items => [{ ...receipt, name, message }, ...items])
+    setPendingNotes(items => [{ ...receipt, name, message, links: publicLinks(links) }, ...items])
   }
 
   async function submitNote(event: FormEvent<HTMLFormElement>) {
@@ -712,13 +714,13 @@ export default function App() {
     if (!name || !message) { setFeedback(t('Adını ve mesajını yaz.', 'Enter your name and message.')); return }
     setSendingNote(true)
     try {
-      await saveNote(name, message)
+      await saveNote(name, message, linksFromForm(data))
       form.reset()
       setNoteMood(null); lastStarter.current = ''
       setFeedback(t("Notun iletildi. Mustafa'nın onayından sonra burada yayınlanacak.", 'Your note was submitted. It will appear here after Mustafa approves it.'))
     } catch (error) {
       const reason = error instanceof Error ? error.message : ''
-      setFeedback(reason === 'invalid_note' ? t('Adını ve mesajını kontrol et.', 'Check your name and message.') : reason === 'rate_limited' ? t('Kısa sürede çok fazla not gönderildi. Biraz sonra tekrar dene.', 'Too many notes in a short time. Try again in a little while.') : t('Not gönderilemedi. Lütfen tekrar dene.', 'Your note could not be sent. Try again.'))
+      setFeedback(reason === 'invalid_note' ? t('Adını, mesajını ve bağlantılarını kontrol et.', 'Check your name, message, and links.') : reason === 'rate_limited' ? t('Kısa sürede çok fazla not gönderildi. Biraz sonra tekrar dene.', 'Too many notes in a short time. Try again in a little while.') : t('Not gönderilemedi. Lütfen tekrar dene.', 'Your note could not be sent. Try again.'))
     } finally {
       setSendingNote(false)
     }
@@ -763,8 +765,8 @@ export default function App() {
     const label = matchLabel(action, lang)
     switch (action.kind) {
       case 'guestbook':
-        return <GuestCard language={lang} icon={icon} seed={action.draft} onSave={async (name, message) => {
-          await saveNote(name, message)
+        return <GuestCard language={lang} icon={icon} seed={action.draft} onSave={async (name, message, links) => {
+          await saveNote(name, message, links)
           setTurns(items => items.map(item => item.newest === turn.newest ? { ...item, noteSent: true } : item))
         }} onGuestbook={jumpChip('yorumlar', say('Yorum Bırak sayfasına git', 'Go to the guestbook'))}/>
       case 'mail':
@@ -923,6 +925,7 @@ export default function App() {
                 <div role="group" aria-label={t('Not başlangıçları', 'Note starters')} className="flex flex-wrap items-center gap-1.5"><span className="mr-2 text-sm text-quiet">{t('Bir başlangıç seç:', 'Start with:')}</span>{noteMoods.map(mood => <button type="button" key={mood.label[0]} aria-pressed={noteMood === mood.label[0]} onClick={() => chooseMood(mood)} disabled={sendingNote} className={`tactile min-h-11 rounded-full border px-3 text-sm font-medium hover:bg-hover ${noteMood === mood.label[0] ? 'border-current bg-hover text-ink' : 'border-line bg-tint text-sub'}`}>{title(mood.label)}</button>)}</div>
                 <label className="grid gap-1.5 text-sm font-medium">{t('Mesajın', 'Your message')}<textarea ref={noteMessage} className={`${field} resize-y font-normal`} name="message" placeholder={t('Merhaba Mustafa…', 'Hi Mustafa…')} rows={3} maxLength={350} disabled={sendingNote} required/></label>
               </div>
+              <NoteLinkFields language={language} icon={name => <Icon name={name}/>} inputClass={field} disabled={sendingNote}/>
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3"><p className="flex items-center gap-2 text-sm text-quiet"><Icon name="lock"/>{t('Notlar onaylandıktan sonra herkese görünür.', 'Notes become public after approval.')}</p><button className={`${control} !bg-ink !text-canvas disabled:opacity-60`} type="submit" disabled={sendingNote}>{sendingNote ? t('Gönderiliyor…', 'Submitting…') : t('Notu gönder', 'Submit note')}<Icon name="up"/></button></div>
             </form>
             {pendingNotes.filter(pending => !notes.some(note => note.id === pending.id)).map(pending => <article key={pending.id} className="glass animate-enter mt-4 rounded-2xl border-dashed p-5 [--glass:var(--panel-glass)]"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="text-[15px] font-medium">{pending.name}</h2><span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-(--pending-bg) px-2.5 py-1 text-xs font-medium text-(--pending)"><Icon name="clock"/>{t('Onay bekliyor', 'Awaiting approval')}</span></div><p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-sub">{pending.message}</p></article>)}
@@ -932,7 +935,7 @@ export default function App() {
               {noteState === 'ready' && notes.length === 0 && <p className="text-sm text-sub">{t('Henüz yayınlanmış not yok. İlk notu sen bırakabilirsin.', 'No published notes yet. You can leave the first one.')}</p>}
               <div className="gap-4 @min-[610px]:columns-2">{notes.map((note, index) => <Reveal key={note.id} className="mb-4 break-inside-avoid" delay={index % 2 * 75}>
                 <article className="glass editorial-card rounded-2xl p-5 wrap-anywhere transition-[translate,border-color,box-shadow] duration-[260ms] ease-glide hover:-translate-y-0.5">
-                  <div className="mb-4 flex items-center gap-3"><span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-tint font-mono text-sm text-sub">{note.name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toLocaleUpperCase(dateLocale)}</span><div className="min-w-0"><h3 className="text-[15px] font-semibold">{note.name}</h3><time dateTime={note.createdAt} className="text-sm text-quiet">{noteDate(note.createdAt)}</time></div><span aria-hidden="true" className="ml-auto font-serif text-3xl leading-none text-quiet">“</span></div>
+                  <div className="mb-4 flex items-center gap-3"><span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-tint font-mono text-sm text-sub">{note.name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toLocaleUpperCase(dateLocale)}</span><div className="min-w-0"><h3 className="text-[15px] font-semibold">{note.name}</h3><time dateTime={note.createdAt} className="text-sm text-quiet">{noteDate(note.createdAt)}</time></div><div className="ml-auto flex items-center gap-1"><NoteLinkIcons links={note.links} name={note.name} icon={name => <Icon name={name}/>}/><span aria-hidden="true" className="font-serif text-3xl leading-none text-quiet">“</span></div></div>
                   <p className="text-sm leading-relaxed whitespace-pre-wrap text-sub">{language === 'en' ? note.messageEn ?? note.message : note.message}</p>
                 </article>
               </Reveal>)}</div>

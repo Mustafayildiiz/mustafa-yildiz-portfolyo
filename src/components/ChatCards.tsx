@@ -5,6 +5,8 @@ import type { GuestDraft, MailDraft } from '../chatActions'
 import { noteMoods, text } from '../portfolio'
 import type { Language } from '../portfolio'
 import { glassTilt, magnetic } from './WorkspaceMotion'
+import { NoteLinkFields } from './NoteLinkFields'
+import { linksFromForm, type NoteLinks } from '../noteLinks'
 
 type CardProps = { language: Language; icon: (name: string) => ReactNode }
 export const chatButton = 'tactile magnetic inline-flex min-h-11 max-w-full items-center rounded-xl border border-line bg-tint px-3.5 text-sm font-semibold text-ink hover:bg-hover disabled:cursor-wait disabled:opacity-65'
@@ -30,7 +32,7 @@ function Receipt({ children }: { children: ReactNode }) {
   return <div ref={ref} tabIndex={-1} className="action-receipt grid gap-3 rounded-xl">{children}</div>
 }
 
-export function GuestCard({ language, icon, seed, onSave, onGuestbook }: CardProps & { seed: GuestDraft; onSave: (name: string, message: string) => Promise<void>; onGuestbook: ReactNode }) {
+export function GuestCard({ language, icon, seed, onSave, onGuestbook }: CardProps & { seed: GuestDraft; onSave: (name: string, message: string, links: NoteLinks) => Promise<void>; onGuestbook: ReactNode }) {
   const t = (tr: string, en: string) => text(language, [tr, en])
   const [draft, setDraft] = useState(seed)
   const [anonymous, setAnonymous] = useState(false)
@@ -52,7 +54,7 @@ export function GuestCard({ language, icon, seed, onSave, onGuestbook }: CardPro
     if (!name || !message) { setError(t('Adını ve mesajını kontrol et.', 'Check your name and message.')); return }
     setError(''); setStage('saving')
     try {
-      await onSave(name, message)
+      await onSave(name, message, linksFromForm(new FormData(event.currentTarget)))
       setStage('done')
     } catch {
       setStage('edit')
@@ -81,6 +83,7 @@ export function GuestCard({ language, icon, seed, onSave, onGuestbook }: CardPro
         }}>{text(language, item.label)}</button>)}
       </div>
       <label className={labelStyle}>{t('Mesaj', 'Message')}<textarea name="message" className={`${inputStyle} resize-y`} rows={3} value={draft.message ?? ''} onChange={event => setDraft({ ...draft, message: event.target.value })} placeholder={t('Merhaba Mustafa…', 'Hi Mustafa…')} maxLength={350} required disabled={stage === 'saving'}/></label>
+      <NoteLinkFields language={language} icon={icon} inputClass={inputStyle} disabled={stage === 'saving'}/>
       {error && <p role="alert" className="text-sm font-medium text-ink">{error}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3"><p className="text-sm text-sub">{t('Yayınlanmadan önce incelenir.', 'Reviewed before publishing.')}</p><button {...magnetic} className={chatPrimary} disabled={stage === 'saving'}><span className={buttonContent}>{stage === 'saving' ? t('Gönderiliyor…', 'Submitting…') : prefilled ? t('Onayla ve Gönder', 'Confirm and submit') : t('Notu gönder', 'Submit note')}{icon('up')}</span></button></div>
     </form>}

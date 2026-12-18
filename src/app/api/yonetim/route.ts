@@ -1,4 +1,4 @@
-import { GuestbookUnavailable, isAdmin, listNotes, moderate } from '@/lib/guestbook'
+import { GuestbookUnavailable, isAdmin, listNotes, moderate, updateNote, validateNote } from '@/lib/guestbook'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,10 +18,13 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   if (!isAdmin(request)) return unauthorized()
   const body: unknown = await request.json().catch(() => null)
-  const { id, action } = (body ?? {}) as Record<string, unknown>
-  if (typeof id !== 'string' || (action !== 'approve' && action !== 'reject')) return Response.json({ error: 'invalid' }, { status: 400 })
+  const { id, action, note } = (body ?? {}) as Record<string, unknown>
+  if (typeof id !== 'string' || (action !== 'approve' && action !== 'reject' && action !== 'edit')) return Response.json({ error: 'invalid' }, { status: 400 })
+  const edit = action === 'edit' ? validateNote(note) : null
+  if (action === 'edit' && !edit) return Response.json({ error: 'invalid_note' }, { status: 400 })
   try {
-    return await moderate(id, action) ? Response.json({ ok: true }) : Response.json({ error: 'not_found' }, { status: 404 })
+    const found = edit ? await updateNote(id, edit) : await moderate(id, action as 'approve' | 'reject')
+    return found ? Response.json({ ok: true }) : Response.json({ error: 'not_found' }, { status: 404 })
   } catch (error) {
     if (!(error instanceof GuestbookUnavailable)) console.error('admin POST failed', error)
     return Response.json({ error: 'unavailable' }, { status: 503 })
