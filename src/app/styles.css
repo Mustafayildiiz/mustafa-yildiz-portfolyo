@@ -142,15 +142,7 @@
 }
 @utility question-rail {
   @media (width < 48rem) {
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0 0 0 auto;
-      width: 12px;
-      pointer-events: none;
-      background: linear-gradient(to right, transparent, var(--canvas));
-    }
-    &:focus-within::after { opacity: 0; }
+    mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 12px), transparent);
   }
 }
 @utility tactile {

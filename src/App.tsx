@@ -861,18 +861,18 @@ export default function App() {
         </div>
       </header>
       <main ref={scroll} tabIndex={-1} id="portfolio-content" className="relative z-10 min-h-0 flex-1 overflow-x-hidden overflow-y-auto outline-none [contain:layout_paint]">
-        {landing ? <div key="landing" className="photo-controls animate-enter relative flex min-h-full flex-col items-center justify-center safe-mobile-x pt-7 pb-[max(24px,env(safe-area-inset-bottom))] [--glass:var(--photo-glass)] md:pt-10 md:pb-24 md:[--mobile-gutter:32px]">
+        {landing ? <div key="landing" className="photo-controls animate-enter relative flex min-h-full flex-col items-center justify-center safe-mobile-x pt-10 pb-[max(32px,env(safe-area-inset-bottom))] [--glass:var(--photo-glass)] [--mobile-gutter:20px] md:pt-10 md:pb-24 md:[--mobile-gutter:32px]">
           <section className="w-full max-w-[790px] text-center" aria-labelledby="hero-heading">
-            <div className="glass mx-auto mb-4 inline-flex max-w-full items-center gap-1.5 rounded-full py-1.5 pr-2.5 pl-1.5 text-left text-sm font-medium md:mb-6 md:gap-2.5 md:pr-3.5">
+            <div className="glass mx-auto mb-6 inline-flex max-w-full items-center gap-1.5 rounded-full py-1.5 pr-2.5 pl-1.5 text-left text-sm font-medium md:mb-6 md:gap-2.5 md:pr-3.5">
               <Avatar className="size-7"/><span>{portfolioName}</span><span className="h-3 w-px shrink-0 bg-line"/><span className="text-sub">{role}</span>
             </div>
             <h1 id="hero-heading" className={`photo-headline mx-auto max-w-2xl text-balance ${heading}`}>{t('Mustafa hakkında ne bilmek istiyorsun?', 'What would you like to know about Mustafa?')}</h1>
-            <div className="mx-auto mt-4 mb-3 grid w-full max-w-96 grid-cols-3 gap-1.5 md:mt-6 md:flex md:max-w-none md:flex-wrap md:justify-center md:gap-2">{social.slice(0, 3).map(item => profileLink(item, 'glass tactile group inline-flex min-h-11 w-full items-center justify-center rounded-full px-1 text-sm text-sub hover:bg-hover hover:text-ink [&>span:last-child]:gap-1 md:w-auto md:px-3 md:[&>span:last-child]:gap-2', <><Icon name={item.icon}/>{item.name}<Icon name="eye" className="hidden text-quiet md:block"/></>))}</div>
+            <div className="mx-auto mt-6 mb-6 flex w-full flex-wrap justify-center gap-2 max-[380px]:gap-1.5 md:mb-3">{social.slice(0, 3).map(item => profileLink(item, 'glass tactile group inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm text-sub hover:bg-hover hover:text-ink max-[380px]:px-3 [&>span:last-child]:gap-1.5 md:px-3 md:[&>span:last-child]:gap-2', <><Icon name={item.icon}/>{item.name}<Icon name="eye" className="hidden text-quiet md:block"/></>))}</div>
             {composer()}
-            <div className="question-rail relative mt-2 md:mt-4"><div role="group" aria-label={t('Soru önerileri', 'Suggested questions')} className={`${chipStrip} pr-5 md:p-0`}>
+            <div className="question-rail relative mt-6 max-md:-mx-[var(--mobile-gutter)] md:mt-4"><div role="group" aria-label={t('Soru önerileri', 'Suggested questions')} className={`${chipStrip} max-md:px-[var(--mobile-gutter)] max-md:scroll-px-[var(--mobile-gutter)] md:p-0`}>
               {suggestions.map((item, index) => <button {...magnetic} key={item.label[0]} type="button" onClick={() => submitPrompt(title(item.label))} className="glass tactile magnetic inline-flex min-h-11 items-center rounded-full px-4 text-sm text-sub hover:bg-hover hover:text-ink"><span className="magnetic-content">{index === 4 ? <><span className="md:hidden">{t('Neden ben?', 'Why hire?')}</span><span className="hidden md:inline">{title(item.label)}</span></> : title(item.label)}</span></button>)}
             </div></div>
-            <div role="group" aria-label={t('Sohbet işlemleri', 'Chat actions')} className={`${chipStrip} mt-1 md:mt-3 md:p-0`}>
+            <div role="group" aria-label={t('Sohbet işlemleri', 'Chat actions')} className={`${chipStrip} mt-3 max-md:flex-wrap max-md:justify-center max-md:overflow-visible md:p-0`}>
               {recovery.slice(3).map((item, index) => {
                 const prompt = title(item.label)
                 return <button key={item.command} {...magnetic} type="button" className={`${chatButton} glass !rounded-full max-md:px-2.5 max-md:[--glass:color-mix(in_srgb,var(--photo-glass)_84%,var(--ink))]`} onClick={() => queueTurn(prompt, parseChat(prompt, language, item.command))}><span className="magnetic-content inline-flex items-center gap-1.5 md:gap-2"><Icon name={index === 0 ? 'note' : 'mail'}/>{prompt}<Icon name="right" className="hidden md:block"/></span></button>
