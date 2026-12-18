@@ -300,22 +300,6 @@
   }
 }
 
-@utility stack-emphasis {
-  & [data-stack-row]:has(:focus-visible),
-  &:not(:has(:focus-visible)) [data-stack-row][data-selected='true'] {
-    & > button { background: var(--hover); color: var(--ink); }
-    & [data-stack-tag] { border-color: currentColor; background: var(--hover); color: var(--ink); }
-  }
-  @media (hover: hover) and (pointer: fine) {
-    &:has([data-stack-row]:hover):not(:has(:focus-visible)) {
-      & [data-stack-row]:not(:hover) > button { background: transparent; color: var(--sub); }
-      & [data-stack-row]:not(:hover) [data-stack-tag] { border-color: transparent; background: transparent; color: var(--quiet); }
-      & [data-stack-row]:hover > button { background: var(--hover); color: var(--ink); }
-      & [data-stack-row]:hover [data-stack-tag] { border-color: currentColor; background: var(--hover); color: var(--ink); }
-    }
-  }
-}
-
 @layer base {
   :root {
     color-scheme: dark;

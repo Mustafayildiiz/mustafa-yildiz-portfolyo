@@ -1,6 +1,8 @@
 /** Optional contact links a visitor can attach to a guestbook note. Shared by the client forms and the server validator. */
 export type NoteLinks = { email?: string; linkedin?: string; github?: string; website?: string }
 export type LinkKey = keyof NoteLinks
+/** An approved note as the public API returns it. */
+export type VisitorNote = { id: string; name: string; message: string; createdAt: string; messageEn?: string | null; links?: NoteLinks }
 
 export const LINK_MAX = 200
 export const EMAIL_MAX = 254

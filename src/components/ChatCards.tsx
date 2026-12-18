@@ -5,8 +5,8 @@ import type { GuestDraft, MailDraft } from '../chatActions'
 import { noteMoods, text } from '../portfolio'
 import type { Language } from '../portfolio'
 import { glassTilt, magnetic } from './WorkspaceMotion'
-import { NoteLinkFields } from './NoteLinkFields'
-import { linksFromForm, type NoteLinks } from '../noteLinks'
+import { NoteLinkFields, NoteLinkIcons } from './NoteLinkFields'
+import { linksFromForm, type NoteLinks, type VisitorNote } from '../noteLinks'
 
 type CardProps = { language: Language; icon: (name: string) => ReactNode }
 export const chatButton = 'tactile magnetic inline-flex min-h-11 max-w-full items-center rounded-xl border border-line bg-tint px-3.5 text-sm font-semibold text-ink hover:bg-hover disabled:cursor-wait disabled:opacity-65'
@@ -127,5 +127,42 @@ export function MailCard({ language, icon, topic, starterText, recipient, onPrev
       </div>
       <p className="text-sm text-sub">{t('Taslak, e-posta uygulamanda açılır; göndermeden önce son kez kontrol edebilirsin.', 'The draft opens in your email app, so you can check it once more before sending.')}</p>
     </form>
+  </ActionSurface>
+}
+
+/** The latest approved visitor notes. `onWrite` opens the note form as the next answer. */
+export function VisitorNotesCard({ language, icon, onWrite, allNotes }: CardProps & { onWrite: () => void; allNotes: ReactNode }) {
+  const t = (tr: string, en: string) => text(language, [tr, en])
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [notes, setNotes] = useState<VisitorNote[]>([])
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const abort = new AbortController()
+    setState('loading')
+    void fetch('/guestbook-data', { signal: abort.signal, cache: 'no-store' })
+      .then(async response => {
+        if (!response.ok) throw new Error('unavailable')
+        const result: { notes: VisitorNote[] } = await response.json()
+        if (!abort.signal.aborted) { setNotes(result.notes); setState('ready') }
+      })
+      .catch(() => { if (!abort.signal.aborted) setState('error') })
+    return () => abort.abort()
+  }, [attempt])
+  const shown = notes.slice(0, 5)
+  const date = new Intl.DateTimeFormat(language === 'tr' ? 'tr-TR' : 'en-US', { dateStyle: 'medium' })
+  return <ActionSurface title={t('Ziyaretçi yorumları', 'Visitor comments')} eyebrow={state === 'ready' && notes.length ? t(`${notes.length} yorum`, `${notes.length} ${notes.length === 1 ? 'comment' : 'comments'}`) : t('Portfolyodan', 'From the portfolio')} icon={icon('note')}>
+    <div aria-busy={state === 'loading'}>
+      {state === 'loading' && <p role="status" className="text-sm text-sub">{t('Yorumlar yükleniyor…', 'Loading comments…')}</p>}
+      {state === 'error' && <div className="flex flex-wrap items-center gap-3 text-sm text-sub"><p>{t('Yorumlar yüklenemedi.', 'Comments could not be loaded.')}</p><button type="button" className={chatButton} onClick={() => setAttempt(value => value + 1)}>{t('Tekrar dene', 'Try again')}</button></div>}
+      {state === 'ready' && !notes.length && <p className="text-sm leading-relaxed text-sub">{t('Henüz yayınlanmış yorum yok. İlkini sen bırakabilirsin.', 'No published comments yet. You can leave the first one.')}</p>}
+      {!!shown.length && <ul className="divide-y divide-(--line)">{shown.map(note => <li key={note.id} className="py-3 first:pt-0">
+        <div className="flex min-h-9 items-center gap-2"><h4 className="min-w-0 text-sm font-semibold wrap-anywhere">{note.name}</h4><time dateTime={note.createdAt} className="shrink-0 text-sm text-quiet">{date.format(new Date(note.createdAt))}</time><span className="ml-auto shrink-0"><NoteLinkIcons links={note.links} name={note.name} icon={icon}/></span></div>
+        <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-sub">{language === 'en' ? note.messageEn ?? note.message : note.message}</p>
+      </li>)}</ul>}
+    </div>
+    <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-4">
+      <button {...magnetic} type="button" className={chatPrimary} onClick={onWrite}><span className={buttonContent}>{icon('note')}{t('Yorum bırak', 'Leave a comment')}</span></button>
+      {notes.length > shown.length && allNotes}
+    </div>
   </ActionSurface>
 }

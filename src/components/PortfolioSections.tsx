@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
-import { bio, projects, techStack, text } from '../portfolio'
+import type { MouseEvent, ReactNode } from 'react'
+import { bio, text } from '../portfolio'
 import type { Language } from '../portfolio'
 import { glassTilt } from './WorkspaceMotion'
+import { SkillsPanel } from './Skills'
 import { ContributionCalendar, GithubSummary, MonthActivity, useGithubActivity } from './GithubActivity'
 
 type SectionProps = {
@@ -19,10 +20,9 @@ const focusAreas = [
   { icon: 'layers', name: ['Mobil ve fullstack', 'Mobile and full-stack'], detail: ['Flutter ile baştan sona uygulama çıkarmak.', 'Taking apps from start to finish with Flutter.'] },
 ] as const
 
-export function AboutBento({ language, icon, avatar }: SectionProps & { avatar: ReactNode }) {
+export function AboutBento({ language, icon, avatar, onOpen }: SectionProps & { avatar: ReactNode; onOpen: (event: MouseEvent<HTMLAnchorElement>, id: string) => void }) {
   const t = (tr: string, en: string) => language === 'tr' ? tr : en
   const [now, setNow] = useState<Date | null>(null)
-  const [selected, setSelected] = useState<number | null>(null)
   useEffect(() => {
     const tick = () => setNow(new Date())
     tick()
@@ -43,19 +43,14 @@ export function AboutBento({ language, icon, avatar }: SectionProps & { avatar: 
       <div className="mt-6"><h2 className={titleClass}>Türkiye</h2><time dateTime={now?.toISOString()} className="mt-2 block font-mono text-3xl font-medium tracking-tight tabular-nums sm:text-4xl">{clock}</time><p className="mt-2 text-sm text-sub">Europe/Istanbul · UTC+3</p></div>
       <div className="mt-auto pt-5 text-sm text-sub">{t('Şu an: Yankı, NotchGlow ve İNÜ-SKOP', 'Currently: Yankı, NotchGlow, and İNÜ-SKOP')}</div>
     </section>
-    <section {...glassTilt} className={`${panel} @min-[700px]:col-span-7`}>
-      <span className={eyebrow}>03 / {t('Araç Kutusu', 'Toolbox')}</span>
-      <h2 className={`mt-2 ${titleClass}`}>{t('Teknoloji yığını', 'Technology stack')}</h2>
-      <div className="stack-emphasis mt-3 divide-y divide-(--line)">
-        {techStack.map((group, i) => <div key={i} data-stack-row data-selected={selected === i} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-1.5">
-          <button type="button" aria-pressed={selected === i} onClick={() => setSelected(value => value === i ? null : i)} className="tactile flex min-h-11 w-31 shrink-0 items-center gap-2 rounded-lg px-2 text-left text-sm font-semibold text-sub">{icon(group.icon)}{text(language, group.label)}</button>
-          <div className="flex flex-wrap gap-1.5 pb-1.5 sm:pb-0">{group.items.map(item => <span key={item} data-stack-tag className="rounded-full border border-line bg-tint px-2.5 py-1 font-mono text-xs text-sub transition-colors duration-[260ms] ease-glide">{item}</span>)}</div>
-        </div>)}
-      </div>
+    <section {...glassTilt} className={`${panel} @min-[700px]:col-span-12`}>
+      <span className={eyebrow}>03 / {t('Şu An', 'Now')}</span><h2 className={`mt-2 ${titleClass}`}>{t('Odak alanları', 'Current focus')}</h2>
+      <ul className="mt-4 grid gap-5 @min-[700px]:grid-cols-3 @min-[700px]:gap-8">{focusAreas.map(item => <li key={item.icon} className="flex items-start gap-3"><span className="mt-0.5 text-quiet">{icon(item.icon)}</span><div><h3 className="text-[15px] font-semibold">{text(language, item.name)}</h3><p className="mt-0.5 text-sm leading-relaxed text-sub">{text(language, item.detail)}</p></div></li>)}</ul>
     </section>
-    <section {...glassTilt} className={`${panel} @min-[700px]:col-span-5`}>
-      <span className={eyebrow}>04 / {t('Şu An', 'Now')}</span><h2 className={`mt-2 ${titleClass}`}>{t('Odak alanları', 'Current focus')}</h2>
-      <ul className="mt-3 divide-y divide-(--line)">{focusAreas.map((item, i) => <li key={item.icon} className="grid grid-cols-[auto_1fr] items-start gap-3 py-3"><span className="pt-0.5 font-mono text-xs text-quiet">0{i + 1}</span><div><h3 className="text-sm font-semibold">{text(language, item.name)}</h3><p className="mt-0.5 text-sm leading-relaxed text-sub">{text(language, item.detail)}</p></div></li>)}</ul>
+    <section id="beceriler" className={`${panel} @container @min-[700px]:col-span-12`}>
+      <span className={eyebrow}>04 / {t('Araç Kutusu', 'Toolbox')}</span>
+      <h2 className={`mt-2 ${titleClass}`}>{t('Teknoloji yığını ve nerede kullandığım', 'Technology stack, and where I used it')}</h2>
+      <SkillsPanel language={language} icon={icon} onOpen={onOpen}/>
     </section>
     <GithubSection language={language} icon={icon}/>
   </div>

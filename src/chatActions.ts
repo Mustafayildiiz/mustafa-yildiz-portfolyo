@@ -27,6 +27,7 @@ type Intent =
   | { kind: 'hobbies' }
   | { kind: 'location' }
   | { kind: 'not_shared' }
+  | { kind: 'notes' }
   | { kind: 'guestbook'; draft: GuestDraft }
   | { kind: 'mail'; topic: number | null; starter?: string }
   | { kind: 'contact_social'; items: Social[]; addressOnly: boolean }
@@ -69,6 +70,7 @@ const lexicon = {
   hobbies: ['hobi|okculuk|okcu|bos zaman|bos zamanlarinda|eglence|ilgi alan|spor|keyif', 'hobby|hobbies|archery|fun|free time|spare time|interests|sport|sports|outside of work|outside work'],
   location: ['yasiyor|yasadig|sehir|konum|nereli|memleket|saat kac|saat dilimi|ulke|neredesin', 'based|live|lives|living|location|located|city|country|timezone|time zone|from where|local time'],
   not_shared: ['yas|kac yas|yasinda|dogum|maas|ucret|evli|bekar|sevgili|telefon|numara|ingilizce|yabanci dil|konusuyor|konustugu|konusur|din|boy|kilo|adres bilgisi|ev adresi', 'age|old|how old|born|birthday|salary|pay|wage|married|single|girlfriend|phone|number|english|speak|speaks|spoken|religion|height|weight|home address'],
+  notes: ['', ''],
   guestbook: ['yorum|not|ziyaretci|defter|degerlendirme|geri bildirim|yorum birak|not birak|adim|ismim', 'guestbook|comment|comments|note|notes|feedback|review|sign|leave note|leave comment|leave a note|my name'],
   mail: ['mail|eposta|e posta|ileti|mesaj gonder|teklif|is birligi|isbirligi|calisalim|mail at|is teklifi|proje is birligi|tanisma', 'mail|email|send email|send mail|write email|compose|proposal|collaborate|collaboration|collab|job offer|job opportunity|introduction'],
   contact_social: ['iletisim|ulas|hesap|sosyal|profil|link|baglanti|eposta adresi|e posta adresi|mail adresi', 'contact|reach|social|profile|link|links|email address|get in touch'],
@@ -105,6 +107,9 @@ const categories: Record<TechCategory, { roots: readonly [string, string]; uses:
   mobile: { roots: ['mobil|android|ios|telefon uygulamasi', 'mobile|android|ios|phone app'], uses: item => item.stack.includes('Flutter') },
 }
 
+/** The stack entries behind technology names, with where each was used. */
+export const skillsNamed = (names: readonly string[]) => techStack.flatMap(group => group.skills).filter(skill => names.includes(skill.name))
+
 const jobKeys = new Map<Job, readonly string[]>(jobs.map(job => [job, job.keys ?? []]))
 
 const shortSuffix = /^(?:u|i|a|e|un|in|im|um|lar|ler)(?:um|im|i|u|in|un|iniz|imiz|den|dan|de|da|e|a|le|la)?$/
@@ -130,12 +135,15 @@ function near(token: string, root: string, lang: 'tr' | 'en', limit = 1) {
   return [root.length - 1, root.length, root.length + 1].some(size => size <= token.length && distance(token.slice(0, size), root, limit) <= limit)
 }
 const minimumScore = 3
+/** Verbs that mean writing a note (“yorum yap”, “yazabilir miyim”), as opposed to reading what others wrote (“yazılan”, “yazmış”). */
+const writesNote = (token: string) => /^(?:leave|write|add|post|sign|submit|adim|ismim)$/.test(token) ||
+  (/^(?:birak|yaz|yap|ekle|gonder|paylas)/.test(token) && !/^(?:yazil|yapil|birakil|eklen|gonderil|paylasil)/.test(token) && !/(?:mis|misler|mislar|di|ti|dilar|diler|tilar|iyor|iyorlar|anlar|enler)$/.test(token))
 const termPattern = /[\p{L}\p{N}#+]+/gu
 
 export function parseChat(prompt: string, fallback: Language, command?: Exclude<SlashCommand['id'], 'clear'>): ChatResult {
   const slashExample = {
     projects: 'projects', experience: 'experience', stack: 'stack', about: 'bio',
-    contact: 'contact', guestbook: 'guestbook', mail: 'mail',
+    contact: 'contact', notes: 'comments', guestbook: 'leave comment', mail: 'mail',
   }
   const source = command ? slashExample[command] : prompt
   const guest = parseGuest(command ? '' : prompt)
@@ -246,6 +254,11 @@ export function parseChat(prompt: string, fallback: Language, command?: Exclude<
   // Detail words only count when a project is actually named.
   if (!namedProjects.length) scored.project_detail.clear()
   if (guest.name || guest.message) credit('guestbook', 'guest draft', source.match(/ad[ıi]m|ismim|my name is|i['’]m|i am|mesaj[ıi]m|yorumum|notum|message|note/iu)?.[0] ?? 'note', 5)
+  // “Yorumlar” shows what visitors wrote; “yorum bırak / yorum yap / leave a comment” opens the form.
+  if (scored.guestbook.size && !guest.name && !guest.message && !tokens.some(writesNote)) {
+    scored.guestbook.forEach((hit, key) => scored.notes.set(key, hit))
+    scored.guestbook.clear()
+  }
   // “About Mustafa” is a bio request; “tell me about” alone remains below threshold.
   if (!namedProjects.length && (phrase('about mustafa', 'en') || phrase('about himself', 'en') || tokens.length === 1 && tokens[0] === 'about')) {
     credit('about_stack', 'bio', phrase('about mustafa', 'en') ?? phrase('about himself', 'en') ?? 'about', tokens.length === 1 ? 3 : 5)
@@ -317,7 +330,7 @@ export function parseChat(prompt: string, fallback: Language, command?: Exclude<
   const intents: Intent[] = [
     { kind: 'project_detail', items: namedProjects },
     { kind: 'job_detail', items: namedJobs },
-    { kind: 'tech_usage', techs, category, projects: projects.filter(item => (category ? categories[category].uses(item) : false) || usesTech(item.stack)), jobs: jobs.filter(entry => usesTech(entry.stack)), listed },
+    { kind: 'tech_usage', techs, category, projects: projects.filter(item => (category ? categories[category].uses(item) : false) || usesTech(item.stack) || skillsNamed(techs).some(skill => skill.projects?.includes(item.slug))), jobs: jobs.filter(entry => usesTech(entry.stack)), listed },
     { kind: 'projects', filter: active === archived ? 'all' : active ? 'active' : 'archive' },
     { kind: 'experience', resume: has('experience', ['cv', 'resume', 'ozgecmis']) },
     { kind: 'education' },
@@ -327,6 +340,7 @@ export function parseChat(prompt: string, fallback: Language, command?: Exclude<
     { kind: 'hobbies' },
     { kind: 'location' },
     { kind: 'not_shared' },
+    { kind: 'notes' },
     { kind: 'guestbook', draft: guest },
     { kind: 'mail', topic, starter },
     { kind: 'contact_social', items: namedPlatforms.length ? namedPlatforms : [...social], addressOnly: addressOnly && !namedPlatforms.length },

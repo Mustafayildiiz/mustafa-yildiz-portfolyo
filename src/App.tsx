@@ -13,12 +13,14 @@ import { GithubChatCard, RepoCommits } from './components/GithubActivity'
 import ProfileInspector, { ProfileContent } from './components/ProfileInspector'
 import { Floating, HoldLink, SidebarNavigation, glassTilt, magnetic } from './components/WorkspaceMotion'
 import { NoteLinkFields, NoteLinkIcons } from './components/NoteLinkFields'
-import { linksFromForm, publicLinks, type NoteLinks } from './noteLinks'
+import { linksFromForm, publicLinks, type NoteLinks, type VisitorNote } from './noteLinks'
 import { AwardBadge, ExperienceTimeline, JobPhotos, PhotoViewer, TeamList } from './components/Experience'
 import type { Gallery } from './components/Experience'
 import { AboutBento } from './components/PortfolioSections'
-import { ActionSurface, GuestCard, MailCard, chatButton } from './components/ChatCards'
-import { downloadResume, mailto, normalizePrompt, parseChat, parseGuest } from './chatActions'
+import { ContactPage } from './components/Contact'
+import { SkillLinks } from './components/Skills'
+import { ActionSurface, GuestCard, MailCard, VisitorNotesCard, chatButton } from './components/ChatCards'
+import { downloadResume, mailto, normalizePrompt, parseChat, parseGuest, skillsNamed } from './chatActions'
 import type { ChatMatch, ChatResult, MailDraft } from './chatActions'
 
 // Loaded only when someone types the hidden /yonetim command.
@@ -211,7 +213,7 @@ function Modal({ children, onClose, label, className = '', drawer = false, windo
 
 /** `admin`: the hidden /yonetim command, which shows moderation in the chat instead of an answer. */
 type Turn = ChatResult & { prompt: string; newest: number; model: string; followups?: string[]; noteSent?: boolean; admin?: boolean }
-type Note = { id: string; name: string; message: string; createdAt: string; messageEn?: string | null; links?: NoteLinks }
+type Note = VisitorNote
 
 function shortTitle(prompt: string) {
   const words = prompt.trim().split(/\s+/)
@@ -501,7 +503,7 @@ export default function App() {
       clearComposer()
       return
     }
-    const command = slashCommands.find(item => item.names.some(name => name === slashName) || (item.id === 'guestbook' && slashName === '/yorumlar'))
+    const command = slashCommands.find(item => item.names.some(name => name === slashName))
     if (command) { runSlash(command); return }
     const parsed = parseChat(prompt, language)
     const last = turns.at(-1)
@@ -772,6 +774,7 @@ export default function App() {
       case 'experience': return text(lang, pages[2].label)
       case 'about_stack': return match.stackOnly ? text(lang, ['Teknoloji yığını', 'Technology stack']) : text(lang, pages[3].label)
       case 'guestbook': return text(lang, pages[4].label)
+      case 'notes': return text(lang, ['Ziyaretçi yorumları', 'Visitor comments'])
       case 'mail': return text(lang, ['E-posta taslağı', 'Email draft'])
       case 'contact_social': return text(lang, pages[5].label)
       case 'job_detail': return match.items.map(item => item.company).join(', ')
@@ -817,6 +820,10 @@ export default function App() {
           await saveNote(name, message, links)
           setTurns(items => items.map(item => item.newest === turn.newest ? { ...item, noteSent: true } : item))
         }} onGuestbook={jumpChip('yorumlar', say('Yorum Bırak sayfasına git', 'Go to the guestbook'))}/>
+      case 'notes': {
+        const prompt = say('Yorum bırak', 'Leave a comment')
+        return <VisitorNotesCard language={lang} icon={icon} onWrite={() => queueTurn(prompt, parseChat(prompt, lang, 'guestbook'))} allNotes={jumpChip(pages[4].id, say('Tümünü gör', 'See all'))}/>
+      }
       case 'mail':
         return <MailCard language={lang} icon={icon} topic={action.topic} starterText={action.starter} recipient={email} onPreview={setMailPreview}/>
       case 'project_detail':
@@ -870,6 +877,8 @@ export default function App() {
       case 'tech_usage': {
         const name = label
         const allTech = [...new Set(techStack.flatMap(group => group.items))]
+        const skills = skillsNamed(action.techs)
+        const usage = skills.length > 0 && <ul className="grid gap-3">{skills.map(skill => <li key={skill.name} className="grid gap-2"><p className="text-sm leading-relaxed text-sub"><strong className="font-semibold text-ink">{skill.name}:</strong> {text(lang, skill.note)}</p>{!action.projects.length && <SkillLinks skill={skill} icon={icon} onOpen={(event, id) => follow(event, id, go)}/>}</li>)}</ul>
         return <section className="grid min-w-0 gap-3">
           {!action.listed ? <>
             <p className="text-sm leading-relaxed text-sub">{say(`${name}, Mustafa’nın listelediği teknolojiler arasında yok. Kullandığı teknolojiler şunlar:`, `${name} isn’t among the technologies Mustafa lists. Here’s what he uses:`)}</p>
@@ -877,13 +886,14 @@ export default function App() {
             <div className="flex flex-wrap gap-2">{mailChip(lang, say('Ona sor', 'Ask him'))}{jumpChip(pages[3].id, say('Hakkında sayfasını aç', 'Open the About page'))}</div>
           </> : action.projects.length ? <>
             <h3 className="font-semibold">{action.category && !action.techs.length ? say(`${name} kullanan ${action.projects.length} proje`, `${action.projects.length} ${name.toLowerCase()} projects`) : say(`${name} kullandığı ${action.projects.length} proje`, `${action.projects.length} projects using ${name}`)}</h3>
+            {usage}
             <div className="grid min-w-0 gap-3 @min-[680px]:grid-cols-2">{action.projects.map(item => <ProjectCard key={item.slug} project={item} language={lang} compact="summary" go={go} onPreview={setQuickProject}/>)}</div>
             {action.jobs.length > 0 && <p className="text-sm text-sub">{say('Ayrıca:', 'Also:')} {action.jobs.map(job => job.company).join(', ')}</p>}
           </> : action.jobs.length ? <ActionSurface title={name} eyebrow={eyebrow} icon={icon('layers')}>
             <p className="mb-3 text-sm text-sub">{say(`${name} şu deneyimde kullanıldı:`, `${name} was used here:`)}</p>
             <div className="grid gap-4">{action.jobs.map(job => jobEntry(job, lang))}</div>
           </ActionSurface> : <>
-            <p className="text-sm leading-relaxed text-sub">{say(`${name}, Mustafa’nın teknoloji yığınında yer alıyor; öne çıkan projelerinde ayrıca listelenmemiş.`, `${name} is part of Mustafa’s stack, though it isn’t listed on his featured projects.`)}</p>
+            {usage || <p className="text-sm leading-relaxed text-sub">{say(`${name}, Mustafa’nın teknoloji yığınında yer alıyor; öne çıkan projelerinde ayrıca listelenmemiş.`, `${name} is part of Mustafa’s stack, though it isn’t listed on his featured projects.`)}</p>}
             <div>{jumpChip(pages[3].id, say('Hakkında sayfasını aç', 'Open the About page'))}</div>
           </>}
         </section>
@@ -1033,7 +1043,7 @@ export default function App() {
             <div className="mt-9 flex flex-wrap justify-between gap-2 border-t border-line pt-4">{[-1, 1].map(step => { const item = navigationProject(step); return <a className={control} key={step} href={routeHref(projectPath(item))} onClick={event => follow(event, projectPath(item), go)}><Icon name={step < 0 ? 'left' : 'right'} size={16}/><span><span className="block text-quiet">{step < 0 ? t('Önceki proje', 'Previous project') : t('Sonraki proje', 'Next project')}</span>{item.name}</span></a> })}</div>
           </>}
           {route === 'deneyim' && <ExperienceTimeline language={language} icon={name => <Icon name={name}/>} onOpen={setGallery}/>}
-          {route === 'hakkinda' && <AboutBento language={language} icon={name => <Icon name={name}/>} avatar={<Avatar className="size-14"/>}/>}
+          {route === 'hakkinda' && <AboutBento language={language} icon={name => <Icon name={name}/>} avatar={<Avatar className="size-14"/>} onOpen={(event, id) => follow(event, id, go)}/>}
           {route === 'yorumlar' && <>
             <form onSubmit={submitNote} aria-busy={sendingNote} className="glass grid gap-5 rounded-3xl p-5 sm:p-7">
               <div className="flex items-center gap-3"><span className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-tint"><Icon name="note" size={18}/></span><div><h2 className="text-xl font-semibold tracking-tight">{t('Bir not bırak', 'Leave a note')}</h2><p className="mt-1 text-sm text-sub">{t('Bir düşünceyi paylaş ya da sadece selam ver.', 'Share a thought or just say hello.')}</p></div></div>
@@ -1058,14 +1068,7 @@ export default function App() {
               </Reveal>)}</div>
             </section>
           </>}
-          {route === 'iletisim' && <>
-            <section className="glass flex flex-wrap items-center justify-between gap-5 rounded-3xl p-5 sm:p-7"><div><span className="mb-3 inline-flex items-center gap-2 rounded-full border border-line bg-tint px-3 py-1.5 text-xs text-sub"><Dot/>{t('En hızlı', 'Fastest')}</span><h2 className="text-xl font-semibold">{t('E-posta', 'Email')}</h2><p className="mt-1 font-mono text-sm break-all text-sub">{email}</p></div><div className="flex flex-wrap gap-2"><button className={control} onClick={() => void copy(email, 'mail')}><Icon name={copied === 'mail' ? 'check' : 'copy'} size={16}/>{copied === 'mail' ? copiedLabel : copyLabel}</button><a className={`${control} !bg-ink !text-canvas`} href={`mailto:${email}`}>{t('Aç', 'Open')}<Icon name="external" size={16}/></a></div></section>
-            <section className="mt-8">{sectionTitle(t('Diğer platformlar', 'Other platforms'))}<div className="grid gap-3 @min-[560px]:grid-cols-2">{social.map(item => <div key={item.name} className="glass editorial-card flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl p-3 transition-[border-color,box-shadow] duration-[260ms] ease-glide">
-              {profileLink(item, 'tactile group inline-flex min-h-11 items-center rounded-xl px-1 text-left hover:bg-hover', <><span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-tint"><Icon name={item.icon} size={18}/></span><span className="min-w-0"><span className="block text-sm font-semibold">{item.name}</span><span className="block text-sm text-sub">{new URL(item.url).hostname.replace(/^www\./, '')}</span></span><Icon name="eye" className="ml-1 text-quiet"/></>)}
-              <button className={`${iconButton} ml-auto`} title={copied === item.name ? copiedLabel : copyLabel} aria-label={`${copied === item.name ? copiedLabel : copyLabel} ${item.name}`} onClick={() => void copy(item.url, item.name)}><Icon name={copied === item.name ? 'check' : 'copy'}/></button>
-            </div>)}</div></section>
-            <div className="glass mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl !border-dashed p-4"><p className="text-sm leading-6 text-sub">{t('Ne yazacağından emin değil misin? Önce asistandan kısa bir özet iste.', 'Not sure what to write? Ask the assistant for a short summary first.')}</p><button className={control} onClick={() => ask(t('Neden birlikte çalışmalıyız?', 'Why work together?'))}><Icon name="spark" size={16}/>{askLabel}</button></div>
-          </>}
+          {route === 'iletisim' && <ContactPage language={language} icon={name => <Icon name={name}/>} copied={copied} onCopy={(value, key) => void copy(value, key)} renderProfile={profileLink}/>}
         </div>}
       </main>
       <div className="pointer-events-none absolute right-4 bottom-5 left-4 z-30 flex justify-center" role="status">{feedback && <div className="glass animate-enter max-w-md rounded-2xl px-5 py-3 text-center text-sm [--glass:var(--panel-glass)]">{feedback}</div>}<span className="sr-only">{copied ? copiedLabel : ''}</span></div>

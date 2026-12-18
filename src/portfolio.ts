@@ -112,6 +112,7 @@ export const slashCommands = [
   { id: 'stack', names: ['/stack', '/stack'], desc: ['Diller, frameworkler ve araçlar', 'Languages, frameworks, and tools'] },
   { id: 'about', names: ['/hakkinda', '/about'], desc: ['Mustafa’yı daha yakından tanı', 'Get to know Mustafa'] },
   { id: 'contact', names: ['/iletisim', '/contact'], desc: ['İletişim ve profil bağlantıları', 'Contact and profile links'] },
+  { id: 'notes', names: ['/yorumlar', '/comments'], desc: ['Ziyaretçilerin bıraktığı yorumlar', 'What visitors have written'] },
   { id: 'guestbook', names: ['/yorum-birak', '/guestbook'], desc: ['Sohbet içinde ziyaretçi notu bırak', 'Leave a guestbook note in chat'] },
   { id: 'mail', names: ['/mail', '/mail'], desc: ['Adım adım e-posta hazırla', 'Draft an email step by step'] },
   { id: 'clear', names: ['/temizle', '/clear'], desc: ['Yeni bir sohbet başlat', 'Start a new conversation'] },
@@ -231,12 +232,55 @@ export const bio = [
   ['Fiş okuyan bir harcama uygulaması, pistte yabancı cisim arayan bir görüntü işleme sistemi, web sitelerinin erişilebilirliğini denetleyen bir araç… Projelerim birbirinden farklı ama hepsi elle tutulur bir sorundan çıktı. Ben de en çok böyle işlerden keyif alıyorum.', 'A receipt-reading expense app, a vision system that spots debris on runways, a tool that audits website accessibility… My projects are all different, but each started from a concrete problem. That’s the kind of work I enjoy most.'],
 ] as const
 
-export const techStack = [
-  { label: ['Backend', 'Backend'], icon: 'database', items: ['Java', 'Spring Boot', 'Go', 'FastAPI', 'PostgreSQL'] },
-  { label: ['Mobil & Arayüz', 'Mobile & UI'], icon: 'layers', items: ['Flutter', 'Dart', 'Rust', 'Figma'] },
-  { label: ['Yapay zekâ', 'AI'], icon: 'spark', items: ['Python', 'PyTorch', 'YOLO', 'OpenCV', 'TensorFlow'] },
-  { label: ['Test & Altyapı', 'Testing & Infra'], icon: 'terminal', items: ['Docker', 'GitHub Actions', 'Playwright', 'pytest', 'Git'] },
-] as const
+/** `note` says where it was used. `projects` are slugs from the list above; `links` point to other pages here or to public repos. */
+export type Skill = { name: string; note: Pair; projects?: readonly string[]; links?: readonly ({ label: string; url: string } | { label: string; page: string })[] }
+export type SkillGroup = { label: Pair; icon: string; summary: Pair; skills: readonly Skill[]; items: readonly string[] }
+const skillGroup = (icon: string, label: Pair, summary: Pair, skills: readonly Skill[]): SkillGroup => ({ icon, label, summary, skills, items: skills.map(skill => skill.name) })
+const takvimApp = { label: 'TakvimApp', url: 'https://github.com/Mustafayildiiz/calender_planner' }
+
+export const techStack: readonly SkillGroup[] = [
+  skillGroup('database', ['Backend', 'Backend'], ['Uygulamaların API, veri ve yetki tarafı.', 'The API, data, and access side of my apps.'], [
+    { name: 'Go', note: ['Fissio’nun backend’i Go ile yazıldı.', 'Fissio’s backend is written in Go.'], projects: ['fissio'] },
+    { name: 'Gin', note: ['Fissio API’sinin web çatısı.', 'The web framework behind Fissio’s API.'], projects: ['fissio'] },
+    { name: 'Java', note: ['Takvim uygulamam TakvimApp ve ekip projemiz İNÜ-SKOP’un backend’i.', 'My calendar app TakvimApp, and the backend of our team project İNÜ-SKOP.'], projects: ['inu-skop'], links: [takvimApp] },
+    { name: 'Spring Boot', note: ['Java projelerimin çatısı: TakvimApp ve İNÜ-SKOP.', 'The framework of my Java projects: TakvimApp and İNÜ-SKOP.'], projects: ['inu-skop'], links: [takvimApp] },
+    { name: 'Spring Security', note: ['Aynı iki projede giriş ve yetkilendirme.', 'Sign-in and authorization in the same two projects.'], projects: ['inu-skop'], links: [takvimApp] },
+    { name: 'FastAPI', note: ['Fissio’nun OCR servisi, Sezgen’in paneli ve Yankı’nın REST API’si.', 'Fissio’s OCR service, Sezgen’s dashboard, and Yankı’s REST API.'], projects: ['fissio', 'sezgen', 'yanki'] },
+    { name: 'PostgreSQL', note: ['Fissio ve İNÜ-SKOP’un veritabanı.', 'The database of Fissio and İNÜ-SKOP.'], projects: ['fissio', 'inu-skop'] },
+    { name: 'SQLite', note: ['Yankı denetim kayıtlarını burada tutuyor.', 'Where Yankı keeps its audit records.'], projects: ['yanki'] },
+  ]),
+  skillGroup('spark', ['Yapay zekâ', 'AI'], ['Modeli eğitmek kadar, onu çalışan bir ürüne yerleştirmek.', 'Training models, and just as much, fitting them into a working product.'], [
+    { name: 'Python', note: ['Yapay zekâ projelerimin ana dili.', 'The main language of my AI projects.'], projects: ['sezgen', 'yanki', 'fissio'] },
+    { name: 'PyTorch', note: ['Sezgen’in tespit modelleri ve Yankı’nın görsel-dil modelleri bunun üzerinde çalışıyor.', 'Sezgen’s detection models and Yankı’s vision-language models run on it.'], projects: ['sezgen', 'yanki'] },
+    { name: 'YOLO', note: ['Sezgen’de pistte yabancı cisim tespiti (YOLO26), OKUR’da sınav kâğıdı okuma (YOLOv11).', 'Runway debris detection in Sezgen (YOLO26), exam paper reading in OKUR (YOLOv11).'], projects: ['sezgen'], links: [{ label: 'İNÜFEST', page: 'deneyim' }] },
+    { name: 'OpenCV', note: ['Sezgen ve Fissio’da görüntü işleme.', 'Image processing in Sezgen and Fissio.'], projects: ['sezgen', 'fissio'] },
+    { name: 'PaddleOCR', note: ['Fissio’da fişin üzerindeki yazıyı okuyan motor.', 'The engine that reads the text on receipts in Fissio.'], projects: ['fissio'] },
+    { name: 'Hugging Face', note: ['Yankı’da BLIP, CLIP ve E5 modelleriyle alt metinlerin görsele uyup uymadığını ölçmek için.', 'In Yankı, to check with BLIP, CLIP, and E5 whether alt text really matches its image.'], projects: ['yanki'] },
+    { name: 'ONNX', note: ['Sezgen modellerini PyTorch’tan bağımsız çalıştırmak için.', 'To run Sezgen’s models independently of PyTorch.'], projects: ['sezgen'] },
+    { name: 'TensorFlow', note: ['Keras ile derin öğrenme çalışmalarım: görüntü sınıflandırma, duygu analizi ve Türkçe metin üretimi.', 'My deep learning exercises with Keras: image classification, sentiment analysis, and Turkish text generation.'], links: [{ label: 'CNN', url: 'https://github.com/Mustafayildiiz/YMG3' }, { label: 'RNN', url: 'https://github.com/Mustafayildiiz/RNN-duygu-analizi' }, { label: 'LSTM', url: 'https://github.com/Mustafayildiiz/LSTM-Turkish-Text-Generator' }] },
+  ]),
+  skillGroup('layers', ['Mobil & Arayüz', 'Mobile & UI'], ['Kullanıcının gördüğü ve dokunduğu taraf.', 'The side people see and touch.'], [
+    { name: 'Flutter', note: ['Fissio’nun mobil uygulaması ve İNÜ-SKOP’un web arayüzü.', 'Fissio’s mobile app and İNÜ-SKOP’s web interface.'], projects: ['fissio', 'inu-skop'] },
+    { name: 'Dart', note: ['Flutter projelerimin dili.', 'The language of my Flutter projects.'], projects: ['fissio', 'inu-skop'] },
+    { name: 'Riverpod', note: ['İNÜ-SKOP istemcisinde durum yönetimi.', 'State management in the İNÜ-SKOP client.'], projects: ['inu-skop'] },
+    { name: 'Streamlit', note: ['Yankı’nın denetim arayüzü.', 'Yankı’s auditing interface.'], projects: ['yanki'] },
+    { name: 'Figma', note: ['Sezgen, NotchGlow ve bu sitenin arayüz tasarımı.', 'The interface design of Sezgen, NotchGlow, and this site.'], projects: ['sezgen', 'notchglow'] },
+  ]),
+  skillGroup('notch', ['Masaüstü', 'Desktop'], ['Windows 11’in kendi katmanlarıyla çalışan, hafif uygulama.', 'A lightweight app built on Windows 11’s own layers.'], [
+    { name: 'Rust', note: ['NotchGlow’u sıfırdan Rust ile yazıyorum.', 'I’m writing NotchGlow from scratch in Rust.'], projects: ['notchglow'] },
+    { name: 'Direct2D', note: ['NotchGlow’un çizimleri.', 'NotchGlow’s drawing.'], projects: ['notchglow'] },
+    { name: 'DirectComposition', note: ['NotchGlow’un katmanlarını ve animasyonlarını ekrana getiriyor.', 'Puts NotchGlow’s layers and animations on screen.'], projects: ['notchglow'] },
+    { name: 'Win32 / WinRT', note: ['Medya, pencere ve sistem olayları için Windows ile konuştuğu yer.', 'How it talks to Windows about media, windows, and system events.'], projects: ['notchglow'] },
+  ]),
+  skillGroup('terminal', ['Test & Altyapı', 'Testing & Infra'], ['Projeyi kendi bilgisayarım dışında da çalışır hâlde tutmak için.', 'To keep projects running somewhere other than my own computer.'], [
+    { name: 'Docker', note: ['Servisleri her ortamda aynı şekilde çalıştırmak için.', 'To run services the same way everywhere.'], projects: ['fissio', 'sezgen', 'yanki', 'inu-skop'] },
+    { name: 'GitHub Actions', note: ['Projelerimin otomatik test ve derleme hattı.', 'The automated test and build pipeline of my projects.'], projects: ['fissio', 'sezgen', 'yanki', 'inu-skop'] },
+    { name: 'Playwright', note: ['Yankı sayfaları gerçek bir tarayıcıda bununla açıyor ve klavyeyle geziyor.', 'Yankı uses it to open pages in a real browser and move through them by keyboard.'], projects: ['yanki'] },
+    { name: 'axe-core', note: ['Yankı’nın WCAG 2.2 kural denetimi.', 'Yankı’s WCAG 2.2 rule checks.'], projects: ['yanki'] },
+    { name: 'pytest', note: ['Yankı’nın ve Fissio’nun Python tarafının testleri.', 'Tests for Yankı and the Python side of Fissio.'], projects: ['yanki', 'fissio'] },
+    { name: 'Git', note: ['Bütün projelerimde sürüm kontrolü.', 'Version control in all my projects.'] },
+  ]),
+]
 
 /** Texts the chat assistant uses for answers that are not a page of their own. Third person, facts from this file only. */
 export const assistant = {
@@ -277,6 +321,7 @@ export const assistant = {
     about_stack: ['Teknoloji yığını', 'Technology stack'],
     hobbies: ['Hobileri neler?', 'What are his hobbies?'],
     location: ['Nerede yaşıyor?', 'Where is he based?'],
+    notes: ['Ziyaretçi yorumları', 'Visitor comments'],
     guestbook: ['Yorum bırak', 'Leave a note'],
     mail: ['Mail gönder', 'Send an email'],
     contact_social: ['İletişim bilgileri', 'Contact details'],
