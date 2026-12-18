@@ -5,7 +5,7 @@ export const text = (language: Language, pair: Pair) => pair[language === 'tr' ?
 export const pages = [
   { id: 'sohbet', icon: 'chat', label: ['Yeni sohbet', 'New chat'] },
   { id: 'projeler', icon: 'grid', label: ['Projeler', 'Projects'], intro: ['Yaptıklarım ve sırada olanlar.', 'What I’ve built and what’s next.'] },
-  { id: 'deneyim', icon: 'briefcase', label: ['Deneyim', 'Experience'], intro: ['Staj, hackathon, ekip işleri ve okul.', 'Internships, hackathons, team work, and school.'] },
+  { id: 'deneyim', icon: 'briefcase', label: ['Deneyim', 'Experience'], intro: ['Staj, yarışmalar, topluluk ve okul.', 'Internship, competitions, community, and school.'] },
   { id: 'hakkinda', icon: 'user', label: ['Hakkında', 'About'], intro: ['Kısaca ben.', 'Me, in short.'] },
   { id: 'yorumlar', icon: 'note', label: ['Yorum Bırak', 'Guestbook'], intro: ['Buraya kadar geldiysen, küçük bir iz bırakabilirsin.', 'If you’ve made it this far, feel free to leave a little note.'] },
   { id: 'iletisim', icon: 'mail', label: ['İletişim', 'Contact'], intro: ['Bir fikir, bir soru ya da sadece merhaba demek için.', 'For an idea, a question, or just to say hello.'] },
@@ -108,7 +108,7 @@ export const contactEmail = 'mustafa935yildiz@gmail.com'
 
 export const slashCommands = [
   { id: 'projects', names: ['/projeler', '/projects'], desc: ['Geliştirdiği tüm projeler', 'Everything Mustafa has built'] },
-  { id: 'experience', names: ['/deneyim', '/experience'], desc: ['Staj, hackathon ve eğitim', 'Internships, hackathons, and education'] },
+  { id: 'experience', names: ['/deneyim', '/experience'], desc: ['Staj, yarışmalar ve eğitim', 'Internship, competitions, and education'] },
   { id: 'stack', names: ['/stack', '/stack'], desc: ['Diller, frameworkler ve araçlar', 'Languages, frameworks, and tools'] },
   { id: 'about', names: ['/hakkinda', '/about'], desc: ['Mustafa’yı daha yakından tanı', 'Get to know Mustafa'] },
   { id: 'contact', names: ['/iletisim', '/contact'], desc: ['İletişim ve profil bağlantıları', 'Contact and profile links'] },
@@ -133,43 +133,98 @@ export const suggestions = [
   { icon: 'spark', label: ['Neden birlikte çalışmalıyız?', 'Why work together?'] },
 ] as const
 
-export const jobs = [
+/** Someone Mustafa worked with. Only links they share themselves; leave a field out if there is none. */
+export type Teammate = { name: string; github?: string; linkedin?: string; website?: string }
+/** `alt` is also the caption in the viewer. `focus` is a CSS object-position for the cropped preview. */
+export type JobPhoto = { src: string; width: number; height: number; alt: Pair; label?: Pair; focus?: string }
+export type Job = {
+  kind: 'work' | 'competition' | 'community' | 'education'
+  icon: string
+  company: string
+  current: boolean
+  role: Pair
+  period: Pair
+  /** A placing, shown as a badge. */
+  award?: Pair
+  summary: Pair
+  highlights?: readonly Pair[]
+  stack: readonly string[]
+  team?: readonly Teammate[]
+  photos?: readonly JobPhoto[]
+  /** Normalized words that make the chat assistant pick this entry. */
+  keys?: readonly string[]
+}
+
+const emre: Teammate = { name: 'Emre Tiryaki', github: 'https://github.com/emre-tiryaki', linkedin: 'https://www.linkedin.com/in/emre-tiryaki-7448b6290/', website: 'https://emre-tiryaki.github.io/' }
+const sinan: Teammate = { name: 'Mehmet Sinan Sönmez', github: 'https://github.com/10sinan', linkedin: 'https://www.linkedin.com/in/msinansonmez/' }
+const selim: Teammate = { name: 'Selim Demirci', github: 'https://github.com/selimdmrc0', linkedin: 'https://www.linkedin.com/in/selimdemirci/' }
+
+const competitionKeys = ['yarisma', 'takim arkadas', 'ekip arkadas', 'competition', 'competitions', 'contest', 'teammate', 'teammates']
+
+/** Newest first within each kind. */
+export const jobs: readonly Job[] = [
   {
-    icon: 'briefcase', company: 'KPMG', current: false,
-    role: ['Stajyer, IT Denetimi', 'Intern, IT Audit'],
+    kind: 'work', icon: 'briefcase', company: 'KPMG Türkiye', current: false,
+    role: ['Quality Assurance Trainee (stajyer), IT Applications', 'Quality Assurance Trainee (intern), IT Applications'],
     period: ['Tem 2026 – Ağu 2026', 'Jul 2026 – Aug 2026'],
-    summary: ['IT denetimi projelerinde yer aldım; KPMG Clara ve Azure üzerinde çalıştım.', 'Took part in IT audit engagements, working with KPMG Clara and Azure.'],
-    stack: ['IT denetimi', 'KPMG Clara', 'Azure'],
+    summary: ['40 günlük stajımı İstanbul’da, hibrit çalışarak IT Applications ekibinde yaptım.', 'A 40-day hybrid internship in Istanbul with the IT Applications team.'],
+    highlights: [
+      ['Mikroservis mimarisindeki KPMG Clara’da kritik smoke testleri çalıştırıp servislerin kararlılığını doğruladım.', 'Ran critical smoke tests on KPMG Clara, a microservice platform, to verify that its services were stable.'],
+      ['Service Desk’ten gelen teknik taleplerin takibinde ve çözümünde görev aldım.', 'Helped track and resolve technical requests coming in through Service Desk.'],
+      ['Teknik ve mimari dokümanlardan servislerin birbiriyle nasıl çalıştığını inceledim; yurt içi ve yurt dışı ekiplerle yürüyen koordinasyona katıldım.', 'Studied how the services work together from technical and architecture documents, and joined the coordination with teams in Türkiye and abroad.'],
+    ],
+    stack: ['Kalite güvence', 'Smoke test', 'Service Desk', 'KPMG Clara', 'Azure'],
+    photos: [
+      { src: '/experience/kpmg-selfie.webp', width: 800, height: 595, alt: ['İstanbul’da staj günlerinden', 'During the internship in Istanbul'], focus: '50% 70%' },
+      { src: '/experience/kpmg-lanyard.webp', width: 1600, height: 1200, alt: ['KPMG yaka ipi', 'KPMG lanyard'] },
+      { src: '/experience/kpmg-robot.webp', width: 480, height: 640, alt: ['Ofisteki KPMG robotu', 'The KPMG robot at the office'], focus: '50% 58%' },
+    ],
+    keys: ['kpmg'],
   },
   {
-    icon: 'box', company: 'İNÜ-SKOP', current: true,
-    role: ['Frontend geliştirici ve proje lideri', 'Frontend developer and project lead'],
-    period: ['Ekip projesi · devam ediyor', 'Team project · ongoing'],
-    summary: ['Öğrenci toplulukları için yaptığımız platformda Flutter Web tarafını yazıyor, ekibin yol haritasını da ben belirliyorum.', 'I write the Flutter Web side of a platform we’re building for student clubs and set the team’s roadmap.'],
-    stack: ['Flutter Web', 'Spring Boot', 'PostgreSQL'],
+    kind: 'competition', icon: 'trophy', company: 'İNÜFEST', current: false,
+    role: ['OKUR projesi, yazılım kategorisi', 'OKUR project, software category'],
+    period: ['May 2026', 'May 2026'],
+    award: ['Üçüncülük', '3rd place'],
+    summary: ['Sınav kâğıdı okuma yükünü azaltmak için takımca OKUR’u geliştirdik: optik formları, QR kodları ve el yazısı klasik cevapları okuyup notlandıran bir sınav değerlendirme sistemi. Stantta canlı gösterdik ve yazılım kategorisinde üçüncü olduk.', 'To take the load off exam marking, our team built OKUR: a grading system that reads optical forms, QR codes, and handwritten answers. We demoed it live at our stand and placed third in the software category.'],
+    stack: ['YOLOv11', 'TrOCR', 'Bilgisayarlı görü'],
+    team: [emre, sinan, selim],
+    photos: [
+      { src: '/experience/inufest-odul.webp', width: 1200, height: 675, alt: ['İNÜFEST üçüncülük ödülünü alırken', 'Receiving the third-place award at İNÜFEST'] },
+      { src: '/experience/inufest-stant.webp', width: 1600, height: 1200, alt: ['OKUR standında takımca', 'The team at the OKUR stand'] },
+      { src: '/experience/inufest-salon.webp', width: 800, height: 600, alt: ['İNÜFEST proje alanı', 'The İNÜFEST project hall'] },
+    ],
+    keys: ['inufest', 'inu fest', 'okur projesi', 'okur project', 'ucuncu', 'ucunculuk', 'derece', 'odul', 'odulu', 'odulleri', 'award', 'awards', 'prize', ...competitionKeys],
   },
   {
-    icon: 'activity', company: 'ESA Veri Analizi Hackathonu', current: false,
-    role: ['Katılımcı · Avicenna takımı', 'Participant · Team Avicenna'],
-    period: ['2026', '2026'],
-    summary: ['Takımca Avrupa Uzay Ajansı’nın veri setleri üzerinde çalıştık.', 'Worked as a team on European Space Agency datasets.'],
-    stack: ['Python', 'Veri analizi'],
+    kind: 'competition', icon: 'activity', company: 'TUA Astro Hackathon', current: false,
+    role: ['Yarışmacı, Avicenna takımı', 'Participant, Team Avicenna'],
+    period: ['Mar 2026', 'Mar 2026'],
+    summary: ['İnönü Üniversitesi’ndeki 48 saatlik hackathonda, uzaydan gelen ve yoğun radyasyon gürültüsü içeren ham verileri ayıklayıp işleyen bir veri hattı üzerinde çalıştık.', 'In this 48-hour hackathon at İnönü University, we worked on a pipeline that cleans and processes raw data from space, full of radiation noise.'],
+    stack: ['Python', 'Veri işleme', 'Sinyal işleme'],
+    team: [emre, sinan, selim],
+    photos: [
+      { src: '/experience/tua-takim.webp', width: 800, height: 600, alt: ['TUA Astro Hackathon’da takımca', 'The team at TUA Astro Hackathon'] },
+      { src: '/experience/tua-sertifika.webp', width: 1600, height: 1131, alt: ['TUA Astro Hackathon katılım sertifikası, 30 Mart 2026', 'TUA Astro Hackathon certificate of participation, 30 March 2026'], label: ['Sertifika', 'Certificate'] },
+      { src: '/experience/tua-salon.webp', width: 1600, height: 1200, alt: ['Etkinlik salonunda takımca', 'The team in the auditorium'] },
+    ],
+    keys: ['tua', 'astro', 'hackathon', 'hackaton', 'hekaton', 'avicenna', 'sertifika', 'certificate', 'certificates', ...competitionKeys],
   },
   {
-    icon: 'user', company: 'Okçuluk topluluğu', current: true,
+    kind: 'community', icon: 'user', company: 'Okçuluk topluluğu', current: true,
     role: ['Yönetim üyesi', 'Board member'],
     period: ['Devam ediyor', 'Ongoing'],
     summary: ['Topluluğun yönetiminde yer alıyorum, fırsat buldukça yarışmalara da katılıyorum.', 'I sit on the club’s board and compete when I get the chance.'],
     stack: ['Organizasyon', 'Ekip çalışması'],
   },
   {
-    icon: 'file', company: 'İnönü Üniversitesi', current: true,
+    kind: 'education', icon: 'file', company: 'İnönü Üniversitesi', current: true,
     role: ['Yazılım Mühendisliği, lisans', 'B.Sc. Software Engineering'],
-    period: ['4. sınıf · devam ediyor', '4th year · ongoing'],
+    period: ['Eyl 2023 – Haz 2027 · 4. sınıf', 'Sep 2023 – Jun 2027 · 4th year'],
     summary: ['Son sınıftayım; derslerde en çok makine öğrenmesi ve bilgisayarlı görüye ağırlık verdim.', 'Final year; in my coursework I leaned most into machine learning and computer vision.'],
     stack: ['Makine öğrenmesi', 'Bilgisayarlı görü', 'DevOps'],
   },
-] as const
+]
 
 export const bio = [
   ['İnönü Üniversitesi’nde Yazılım Mühendisliği son sınıftayım. Çoğunlukla backend ve mobil tarafta çalışıyorum; son zamanlarda kafamı en çok yoran şey, yapay zekâyı bir ürünün içinde gerçekten işe yarar hale getirmek.', 'I’m a final-year Software Engineering student at İnönü University. I mostly work on backend and mobile, and lately what keeps me busy is making AI actually useful inside a product.'],
@@ -199,8 +254,8 @@ export const assistant = {
   ],
   strengths: [
     ['Uçtan uca ürün çıkarıyor: mobil (Flutter), backend (Go, Java ve Spring Boot), yapay zekâ (PyTorch, YOLO) ve masaüstü (Rust) projeleri var.', 'He ships end to end: mobile (Flutter), backend (Go, Java and Spring Boot), AI (PyTorch, YOLO), and desktop (Rust) projects.'],
-    ['Ekip yönetiyor: İNÜ-SKOP’ta Flutter Web tarafını yazıyor ve ekibin yol haritasını belirliyor; bir okçuluk topluluğunun da yönetiminde.', 'He leads people: on İNÜ-SKOP he writes the Flutter Web side and sets the team’s roadmap, and he sits on an archery club’s board.'],
-    ['Kurumsal ortamı tanıyor: KPMG’de IT denetimi stajı yaptı.', 'He knows a corporate setting: he interned in IT audit at KPMG.'],
+    ['Ekiple iş çıkarıyor: aynı takımla İNÜFEST’te yazılım kategorisinde üçüncü oldu ve TUA Astro Hackathon’da 48 saat çalıştı; bir okçuluk topluluğunun da yönetiminde.', 'He delivers in a team: with the same team he placed third in İNÜFEST’s software category and worked through the 48-hour TUA Astro Hackathon. He also sits on an archery club’s board.'],
+    ['Kurumsal ortamı tanıyor: KPMG Türkiye’nin IT Applications ekibinde kalite güvence stajı yaptı.', 'He knows a corporate setting: he interned in quality assurance with KPMG Türkiye’s IT Applications team.'],
     ['Somut sorunlardan yola çıkıyor: fiş okuma, pistte yabancı cisim tespiti ve web erişilebilirliği gibi gerçek problemler için ürün geliştiriyor.', 'He starts from concrete problems: receipt scanning, runway debris detection, and web accessibility.'],
   ],
   hobbies: ['Kod dışında okçulukla uğraşıyor: bir okçuluk topluluğunun yönetiminde yer alıyor ve fırsat buldukça yarışmalara katılıyor.', 'Outside of code he does archery: he sits on an archery club’s board and competes when he gets the chance.'],

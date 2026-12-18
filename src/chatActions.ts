@@ -1,5 +1,5 @@
 import { bio, jobs, projects, social, techStack, text } from './portfolio'
-import type { Language, Project, SlashCommand, Social } from './portfolio'
+import type { Job, Language, Project, SlashCommand, Social } from './portfolio'
 
 export type GuestDraft = { name?: string; message?: string }
 export type MailDraft = { name: string; email: string; subject: string; message: string }
@@ -10,7 +10,7 @@ export const mailTopics = [
   { label: ['Diğer', 'Other'], starter: ['', ''] },
 ] as const
 
-export type Job = (typeof jobs)[number]
+export type { Job }
 export type Greeting = 'hello' | 'thanks' | 'bye' | 'help'
 export type TechCategory = 'ai' | 'vision' | 'mobile'
 
@@ -86,7 +86,7 @@ for (const name of [...techStack.flatMap(group => group.items), ...projects.flat
   const key = normalizePrompt(name).replace(/\s*\/.*$/, '').replace(/\s+\d+$/, '')
   if (!techNames.has(key)) techNames.set(key, name)
 }
-for (const skip of ['it denetimi', 'veri analizi', 'liderlik', 'organizasyon', 'ekip calismasi', 'makine ogrenmesi', 'bilgisayarli goru', 'devops']) techNames.delete(skip)
+for (const skip of ['kalite guvence', 'smoke test', 'service desk', 'veri isleme', 'sinyal isleme', 'organizasyon', 'ekip calismasi', 'makine ogrenmesi', 'bilgisayarli goru', 'devops']) techNames.delete(skip)
 techNames.set('golang', 'Go'); techNames.set('yolo', 'YOLO'); techNames.set('spring', 'Spring Boot'); techNames.set('postgres', 'PostgreSQL'); techNames.set('win32', 'Win32 / WinRT')
 /** Well-known technologies he does not list, so the answer can say so instead of guessing. */
 const otherTech = new Map<string, string>([
@@ -105,7 +105,7 @@ const categories: Record<TechCategory, { roots: readonly [string, string]; uses:
   mobile: { roots: ['mobil|android|ios|telefon uygulamasi', 'mobile|android|ios|phone app'], uses: item => item.stack.includes('Flutter') },
 }
 
-const jobKeys = new Map<Job, string[]>(jobs.map(job => [job, job.company === 'KPMG' ? ['kpmg'] : job.company.startsWith('ESA') ? ['esa', 'hackathon', 'avicenna'] : job.company === 'İNÜ-SKOP' ? ['skop', 'inu skop'] : []]))
+const jobKeys = new Map<Job, readonly string[]>(jobs.map(job => [job, job.keys ?? []]))
 
 const shortSuffix = /^(?:u|i|a|e|un|in|im|um|lar|ler)(?:um|im|i|u|in|un|iniz|imiz|den|dan|de|da|e|a|le|la)?$/
 const matchesStem = (token: string, root: string) => token === root || (token.startsWith(root) &&
@@ -351,7 +351,7 @@ export function downloadResume(language: Language) {
     'Mustafa Yıldız', language === 'tr' ? 'Yazılım Mühendisliği öğrencisi · İnönü Üniversitesi' : 'Software Engineering student · İnönü University', '',
     ...bio.map(item => text(language, item)), '',
     language === 'tr' ? 'DENEYİM' : 'EXPERIENCE',
-    ...jobs.flatMap(job => [`${job.company} — ${text(language, job.role)} (${text(language, job.period)})`, text(language, job.summary), '']),
+    ...jobs.flatMap(job => [`${job.company} — ${text(language, job.role)} (${text(language, job.period)})${job.award ? ` · ${text(language, job.award)}` : ''}`, text(language, job.summary), ...(job.highlights ?? []).map(item => `- ${text(language, item)}`), '']),
     language === 'tr' ? 'SEÇİLİ PROJELER' : 'SELECTED PROJECTS',
     ...projects.filter(project => project.active).map(project => `${project.name} — ${text(language, project.caption)}${project.repo ? ` (${project.repo})` : ''}`), '',
     language === 'tr' ? 'BAĞLANTILAR' : 'LINKS',

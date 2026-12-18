@@ -6,7 +6,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { assistant, bio, contactEmail as email, jobs, noteMoods, pages, projectPath, projects, slashCommands, social, suggestions, techStack, text } from './portfolio'
-import type { Language, Project, SlashCommand, Social } from './portfolio'
+import type { Job, Language, Project, SlashCommand, Social } from './portfolio'
 import Landscape from './components/Landscape'
 import Preview from './components/ProjectPreview'
 import { GithubChatCard, RepoCommits } from './components/GithubActivity'
@@ -14,7 +14,9 @@ import ProfileInspector, { ProfileContent } from './components/ProfileInspector'
 import { Floating, HoldLink, SidebarNavigation, glassTilt, magnetic } from './components/WorkspaceMotion'
 import { NoteLinkFields, NoteLinkIcons } from './components/NoteLinkFields'
 import { linksFromForm, publicLinks, type NoteLinks } from './noteLinks'
-import { AboutBento, ExperienceTimeline } from './components/PortfolioSections'
+import { AwardBadge, ExperienceTimeline, JobPhotos, PhotoViewer, TeamList } from './components/Experience'
+import type { Gallery } from './components/Experience'
+import { AboutBento } from './components/PortfolioSections'
 import { ActionSurface, GuestCard, MailCard, chatButton } from './components/ChatCards'
 import { downloadResume, mailto, normalizePrompt, parseChat, parseGuest } from './chatActions'
 import type { ChatMatch, ChatResult, MailDraft } from './chatActions'
@@ -66,6 +68,7 @@ const paths: Record<string, ReactNode> = {
   box: <><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></>,
   notch: <><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M9 4.5h6v1a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 5.5zM8.5 20.5h7M12 17v3.5"/></>,
   shield: <><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></>,
+  trophy: <><path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0zM12 13.5V17m-3.5 3h7m-5.5 0 .5-3h3l.5 3"/><path d="M7.5 5.5H4.5c0 3 1 4.8 3.4 5M16.5 5.5h3c0 3-1 4.8-3.4 5"/></>,
   server: <><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01M12 7.5h4M12 16.5h4"/></>,
 }
 
@@ -256,6 +259,7 @@ export default function App() {
   const [feedback, setFeedback] = useState('')
   const [listening, setListening] = useState(false)
   const [quickProject, setQuickProject] = useState<Project | null>(null)
+  const [gallery, setGallery] = useState<Gallery | null>(null)
   const [browserItem, setBrowserItem] = useState<Social | null>(null)
   const [mailPreview, setMailPreview] = useState<MailDraft | null>(null)
   const [inspector, setInspector] = useState<{ item: Social | null; open: boolean }>({ item: null, open: false })
@@ -423,7 +427,7 @@ export default function App() {
     })
   }
   const handleShortcut = useEffectEvent((event: globalThis.KeyboardEvent) => {
-    if (event.defaultPrevented || event.isComposing || event.repeat || browserItem || quickProject || mailPreview || palette) return
+    if (event.defaultPrevented || event.isComposing || event.repeat || browserItem || quickProject || gallery || mailPreview || palette) return
     if (event.key === 'Escape') {
       if (popover) {
         event.preventDefault()
@@ -785,12 +789,17 @@ export default function App() {
   function askChip(prompt: string, lang: Language, key = prompt) {
     return <button key={key} type="button" className={chatButton} onClick={() => queueTurn(prompt, parseChat(prompt, lang))}>{prompt}</button>
   }
-  function jobEntry(job: (typeof jobs)[number], lang: Language) {
-    return <div key={job.company} className="grid gap-1.5">
-      <h4 className="text-sm font-semibold">{text(lang, job.role)}</h4>
-      <p className="text-sm text-sub">{job.company} · {text(lang, job.period)}</p>
+  function jobEntry(job: Job, lang: Language) {
+    const icon = (name: string) => <Icon name={name}/>
+    return <div key={job.company} className="grid grid-cols-[minmax(0,1fr)] gap-2">
+      <h4 className="text-sm font-semibold">{job.company}</h4>
+      <p className="text-sm text-sub">{text(lang, job.role)} · {text(lang, job.period)}</p>
+      <AwardBadge job={job} language={lang} icon={icon}/>
+      <JobPhotos job={job} language={lang} onOpen={setGallery}/>
       <p className="text-sm leading-relaxed text-sub">{text(lang, job.summary)}</p>
+      {job.highlights && <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-sub marker:text-quiet">{job.highlights.map(item => <li key={item[1]}>{text(lang, item)}</li>)}</ul>}
       <Tags items={job.stack}/>
+      {job.team && <div className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-2"><h5 className="text-sm font-semibold">{text(lang, ['Takım arkadaşları', 'Teammates'])}</h5><TeamList team={job.team} language={lang} icon={icon} compact/></div>}
     </div>
   }
   function mailChip(lang: Language, prompt = text(lang, ['Mustafa’ya yaz', 'Write to Mustafa'])) {
@@ -825,8 +834,9 @@ export default function App() {
       case 'experience': {
         return <ActionSurface title={label} eyebrow={eyebrow} icon={icon(pages[2].icon)}>
           <ol className="ml-1 grid gap-4 border-l border-line pl-4">{jobs.map(job => <li key={job.company} className="relative grid gap-1.5 before:absolute before:top-1.5 before:-left-[21px] before:size-2.5 before:rounded-full before:border before:border-line before:bg-sub">
-            <h4 className="text-sm font-semibold">{text(lang, job.role)}</h4>
-            <p className="text-sm text-sub">{job.company} · {text(lang, job.period)}</p>
+            <h4 className="text-sm font-semibold">{job.company}</h4>
+            <p className="text-sm text-sub">{text(lang, job.role)} · {text(lang, job.period)}</p>
+            <AwardBadge job={job} language={lang} icon={icon}/>
             <Tags items={job.stack}/>
           </li>)}</ol>
           <div className="mt-4 flex flex-wrap gap-2">{jumpChip(pages[2].id, say('Tüm deneyimi gör', 'See all experience'))}{action.resume && <button type="button" className={chatButton} onClick={() => downloadResume(lang)}>{say('CV indir', 'Download résumé')}</button>}</div>
@@ -847,7 +857,7 @@ export default function App() {
       }
       case 'job_detail':
         return <ActionSurface title={label} eyebrow={eyebrow} icon={icon(pages[2].icon)}>
-          <div className="grid gap-4">{action.items.map(job => jobEntry(job, lang))}</div>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-7">{action.items.map(job => jobEntry(job, lang))}</div>
           <div className="mt-4">{jumpChip(pages[2].id, say('Tüm deneyimi gör', 'See all experience'))}</div>
         </ActionSurface>
       case 'education': {
@@ -868,7 +878,7 @@ export default function App() {
           </> : action.projects.length ? <>
             <h3 className="font-semibold">{action.category && !action.techs.length ? say(`${name} kullanan ${action.projects.length} proje`, `${action.projects.length} ${name.toLowerCase()} projects`) : say(`${name} kullandığı ${action.projects.length} proje`, `${action.projects.length} projects using ${name}`)}</h3>
             <div className="grid min-w-0 gap-3 @min-[680px]:grid-cols-2">{action.projects.map(item => <ProjectCard key={item.slug} project={item} language={lang} compact="summary" go={go} onPreview={setQuickProject}/>)}</div>
-            {action.jobs.some(job => !action.projects.some(item => item.name === job.company)) && <p className="text-sm text-sub">{say('Ayrıca:', 'Also:')} {action.jobs.filter(job => !action.projects.some(item => item.name === job.company)).map(job => job.company).join(', ')}</p>}
+            {action.jobs.length > 0 && <p className="text-sm text-sub">{say('Ayrıca:', 'Also:')} {action.jobs.map(job => job.company).join(', ')}</p>}
           </> : action.jobs.length ? <ActionSurface title={name} eyebrow={eyebrow} icon={icon('layers')}>
             <p className="mb-3 text-sm text-sub">{say(`${name} şu deneyimde kullanıldı:`, `${name} was used here:`)}</p>
             <div className="grid gap-4">{action.jobs.map(job => jobEntry(job, lang))}</div>
@@ -1022,7 +1032,7 @@ export default function App() {
             <div className="mt-8 grid gap-6 md:grid-cols-[1.5fr_1fr]"><Reveal>{sectionTitle(t('Genel bakış', 'Overview'))}<p className="leading-7 text-sub">{title(project.overview)}</p></Reveal><Reveal delay={70}><div className="glass rounded-2xl p-5"><h2 className="text-sm font-semibold">{t('Durum', 'Status')}</h2><p className="mt-2 flex items-center gap-2 text-sm text-sub"><Dot active={project.active}/>{status(project.active)}</p><p className="mt-2 text-sm leading-relaxed text-sub">{title(project.status)}</p><h2 className="mt-5 mb-2 text-sm font-semibold">{t('Teknolojiler', 'Technologies')}</h2><Tags items={project.stack}/></div></Reveal></div>
             <div className="mt-9 flex flex-wrap justify-between gap-2 border-t border-line pt-4">{[-1, 1].map(step => { const item = navigationProject(step); return <a className={control} key={step} href={routeHref(projectPath(item))} onClick={event => follow(event, projectPath(item), go)}><Icon name={step < 0 ? 'left' : 'right'} size={16}/><span><span className="block text-quiet">{step < 0 ? t('Önceki proje', 'Previous project') : t('Sonraki proje', 'Next project')}</span>{item.name}</span></a> })}</div>
           </>}
-          {route === 'deneyim' && <ExperienceTimeline language={language} icon={name => <Icon name={name}/>}/>}
+          {route === 'deneyim' && <ExperienceTimeline language={language} icon={name => <Icon name={name}/>} onOpen={setGallery}/>}
           {route === 'hakkinda' && <AboutBento language={language} icon={name => <Icon name={name}/>} avatar={<Avatar className="size-14"/>}/>}
           {route === 'yorumlar' && <>
             <form onSubmit={submitNote} aria-busy={sendingNote} className="glass grid gap-5 rounded-3xl p-5 sm:p-7">
@@ -1084,6 +1094,7 @@ export default function App() {
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line py-2 pr-2 pl-5"><div><p className="text-sm text-sub">{title(quickProject.kind)}</p><h2 className="text-xl font-semibold tracking-tight">{quickProject.name}</h2></div><button autoFocus className={iconButton} type="button" aria-label={closeLabel} onClick={() => setQuickProject(null)}><Icon name="close"/></button></div>
       <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5"><Preview project={quickProject} large/><p className="text-sm leading-relaxed text-sub">{title(quickProject.overview)}</p><Tags items={quickProject.stack}/><a href={routeHref(projectPath(quickProject))} className={control} onClick={event => follow(event, projectPath(quickProject), go)}>{t('Projenin tamamı', 'View full project')}<Icon name="right"/></a></div>
     </Modal>}
+    {gallery && <Modal windowed className="!max-w-[1000px]" label={`${gallery.title} · ${t('Fotoğraflar', 'Photos')}`} onClose={() => setGallery(null)}><PhotoViewer gallery={gallery} language={language} icon={name => <Icon name={name}/>} onChange={setGallery} onClose={() => setGallery(null)}/></Modal>}
     {isChat && composerPopovers()}
     <Floating id="quick-actions" open={popover === 'quick'} anchor={quickRef} variant="quick">
       <div className="flex items-center justify-between border-b border-line pl-3"><span className="text-sm font-semibold">{t('Hızlı işlemler', 'Quick actions')}</span><button type="button" className={iconButton} aria-label={closeLabel} onClick={() => { setPopover(''); quickRef.current?.focus({ preventScroll: true }) }}><Icon name="close"/></button></div>

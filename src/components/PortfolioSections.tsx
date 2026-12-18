@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { bio, jobs, projects, techStack, text } from '../portfolio'
+import { bio, projects, techStack, text } from '../portfolio'
 import type { Language } from '../portfolio'
 import { glassTilt } from './WorkspaceMotion'
 import { ContributionCalendar, GithubSummary, MonthActivity, useGithubActivity } from './GithubActivity'
@@ -79,33 +79,4 @@ function GithubSection({ language, icon }: SectionProps) {
         <div className="mt-5 border-t border-line pt-5"><MonthActivity data={github.data} language={language}/></div>
       </>}
   </section>
-}
-
-export function ExperienceTimeline({ language, icon }: SectionProps) {
-  const t = (tr: string, en: string) => language === 'tr' ? tr : en
-  const metrics = [
-    { value: projects.length, label: t('Proje', 'Projects') },
-    { value: projects.filter(item => item.active).length, label: t('Aktif proje', 'Active projects') },
-    { value: jobs.length, label: t('Deneyim kaydı', 'Milestones') },
-  ]
-  return <>
-    <dl className="glass mb-8 grid grid-cols-3 divide-x divide-(--line) rounded-2xl py-4">
-      {metrics.map(metric => <div key={metric.label} className="flex min-w-0 flex-col-reverse gap-1 px-3 sm:px-5"><dt className="text-sm text-sub">{metric.label}</dt><dd className="text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{metric.value}</dd></div>)}
-    </dl>
-    <ol className="relative space-y-4 before:absolute before:top-6 before:bottom-6 before:left-[13px] before:w-px before:bg-[linear-gradient(var(--quiet),var(--line))] sm:before:left-[19px]">
-      {jobs.map(job => <li key={job.company} className="relative grid grid-cols-[28px_minmax(0,1fr)] items-start gap-2 sm:grid-cols-[40px_minmax(0,1fr)] sm:gap-4">
-        <span aria-hidden="true" className={`relative mx-auto mt-6 size-3 rounded-full border border-line ${job.current ? 'bg-[#22c55e] shadow-[0_0_15px_#22c55e77]' : 'bg-quiet shadow-[0_0_12px_var(--line)]'}`}/>
-        <article className="glass rounded-2xl p-4 sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-3"><span className="hidden size-9 shrink-0 place-items-center rounded-xl border border-line bg-tint sm:grid">{icon(job.icon)}</span><div><h2 className="font-semibold tracking-tight">{text(language, job.role)}</h2><p className="mt-1 text-sm text-sub">{job.company}</p></div></div>
-            <p className="font-mono text-sm text-sub">{text(language, job.period)}</p>
-          </div>
-          <details className="milestone-details group mt-3 border-t border-line">
-            <summary className="tactile flex min-h-11 w-fit list-none items-center gap-2 rounded-lg pr-2 text-sm font-medium text-sub hover:text-ink [&::-webkit-details-marker]:hidden"><span className="group-open:hidden">{t('Detayları göster', 'Show details')}</span><span className="hidden group-open:inline">{t('Detayları gizle', 'Hide details')}</span><span className="transition-transform duration-[260ms] ease-glide group-open:rotate-180">{icon('down')}</span></summary>
-            <div className="pb-1"><p className="mb-3 max-w-prose text-sm leading-relaxed text-sub">{text(language, job.summary)}</p><div className="flex flex-wrap gap-2">{job.stack.map(item => <span key={item} className="rounded-full border border-line bg-tint px-2.5 py-1 font-mono text-xs text-sub">{item}</span>)}</div></div>
-          </details>
-        </article>
-      </li>)}
-    </ol>
-  </>
 }

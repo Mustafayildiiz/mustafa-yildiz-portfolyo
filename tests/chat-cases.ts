@@ -94,9 +94,20 @@ export const cases: Case[] = [
   // Job detail
   { q: "KPMG'de ne yaptı?", first: 'job_detail', lang: 'tr' },
   { q: 'What did he do at KPMG?', first: 'job_detail', lang: 'en' },
-  { q: 'ESA hackathonu', first: 'job_detail', lang: 'tr' },
+  { q: 'TUA Astro Hackathon', first: 'job_detail' },
+  { q: 'TUA hackathonunda ne yaptı?', first: 'job_detail', lang: 'tr' },
+  { q: 'What did he do at the TUA hackathon?', first: 'job_detail', lang: 'en' },
+  { q: "İNÜFEST'te kaçıncı oldu?", first: 'job_detail', lang: 'tr', not: ['project_detail'] },
+  { q: 'Hangi yarışmalara katıldı?', first: 'job_detail', lang: 'tr' },
+  { q: 'Which competitions did he join?', first: 'job_detail', lang: 'en' },
+  { q: 'ödülü var mı', first: 'job_detail', lang: 'tr' },
+  { q: 'Did he win any awards?', first: 'job_detail', lang: 'en' },
+  { q: 'Takım arkadaşları kim?', first: 'job_detail', lang: 'tr' },
+  { q: 'Who are his teammates?', first: 'job_detail', lang: 'en' },
+  { q: 'sertifikası var mı', first: 'job_detail', lang: 'tr' },
+  { q: 'TrOCR', first: 'tech_usage' },
   { q: 'hackathon', first: 'job_detail' },
-  { q: 'İNÜ-SKOP ekibinde rolü ne', first: 'job_detail', lang: 'tr', also: ['project_detail'] },
+  { q: 'İNÜ-SKOP ekibinde rolü ne', first: 'project_detail', lang: 'tr', not: ['job_detail'] },
 
   // Education
   { q: 'Nerede okuyor?', first: 'education', lang: 'tr' },
