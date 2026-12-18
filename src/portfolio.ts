@@ -182,3 +182,48 @@ export const techStack = [
   { label: ['Yapay zekâ', 'AI'], icon: 'spark', items: ['Python', 'PyTorch', 'YOLO', 'OpenCV', 'TensorFlow'] },
   { label: ['Test & Altyapı', 'Testing & Infra'], icon: 'terminal', items: ['Docker', 'GitHub Actions', 'Playwright', 'pytest', 'Git'] },
 ] as const
+
+/** Texts the chat assistant uses for answers that are not a page of their own. Third person, facts from this file only. */
+export const assistant = {
+  greeting: {
+    hello: ['Merhaba! Ben Mustafa’nın portfolyo asistanıyım. Projeleri, deneyimi, kullandığı teknolojiler, eğitimi ya da ona nasıl ulaşacağın hakkında sorabilirsin.', 'Hi! I’m Mustafa’s portfolio assistant. Ask about his projects, experience, the technologies he uses, his education, or how to reach him.'],
+    help: ['Mustafa’nın portfolyo asistanıyım. Yapay zekâ kullanmıyorum; yalnızca bu sitedeki bilgilerle cevap veriyorum. Örneğin şunları sorabilirsin:', 'I’m Mustafa’s portfolio assistant. I don’t use AI; I only answer from what’s on this site. For example, you can ask:'],
+    thanks: ['Rica ederim! Başka merak ettiğin bir şey olursa buradayım.', 'You’re welcome! I’m here if anything else comes up.'],
+    bye: ['Görüşmek üzere! İstersen ayrılmadan küçük bir not bırakabilirsin.', 'See you! If you like, leave a quick note before you go.'],
+  },
+  examples: [
+    ['Projeleri neler?', 'What are his projects?'],
+    ['Python ile ne yaptı?', 'What has he built with Python?'],
+    ['Nerede okuyor?', 'Where does he study?'],
+    ['Güçlü yönleri neler?', 'What are his strengths?'],
+  ],
+  strengths: [
+    ['Uçtan uca ürün çıkarıyor: mobil (Flutter), backend (Go, Java ve Spring Boot), yapay zekâ (PyTorch, YOLO) ve masaüstü (Rust) projeleri var.', 'He ships end to end: mobile (Flutter), backend (Go, Java and Spring Boot), AI (PyTorch, YOLO), and desktop (Rust) projects.'],
+    ['Ekip yönetiyor: İNÜ-SKOP’ta Flutter Web tarafını yazıyor ve ekibin yol haritasını belirliyor; bir okçuluk topluluğunu da yönetiyor.', 'He leads people: on İNÜ-SKOP he writes the Flutter Web side and sets the team’s roadmap, and he runs an archery club.'],
+    ['Kurumsal ortamı tanıyor: KPMG’de IT denetimi stajı yaptı.', 'He knows a corporate setting: he interned in IT audit at KPMG.'],
+    ['Somut sorunlardan yola çıkıyor: fiş okuma, pistte yabancı cisim tespiti ve web erişilebilirliği gibi gerçek problemler için ürün geliştiriyor.', 'He starts from concrete problems: receipt scanning, runway debris detection, and web accessibility.'],
+  ],
+  hobbies: ['Kod dışında okçulukla uğraşıyor: bir okçuluk topluluğunu yönetiyor ve fırsat buldukça yarışmalara katılıyor.', 'Outside of code he does archery: he runs an archery club and competes when he gets the chance.'],
+  location: ['Mustafa Türkiye’de; İnönü Üniversitesi’nde Yazılım Mühendisliği okuyor.', 'Mustafa is based in Türkiye, studying Software Engineering at İnönü University.'],
+  availability: ['Sitede güncel bir iş arama durumu paylaşılmıyor. İş, staj ya da serbest çalışma için bir fikrin varsa en hızlı yol ona doğrudan yazmak.', 'The site doesn’t share a current job-search status. If you have a job, internship, or freelance idea, the quickest way is to write to him directly.'],
+  notShared: ['Bu bilgi sitede paylaşılmıyor. Merak ediyorsan Mustafa’ya doğrudan sorabilirsin.', 'That isn’t shared on the site. If you’re curious, you can ask Mustafa directly.'],
+  categories: {
+    ai: ['Yapay zekâ', 'AI'],
+    vision: ['Görüntü işleme', 'Computer vision'],
+    mobile: ['Mobil', 'Mobile'],
+  },
+  /** Prompts offered under “did you mean”, per topic. */
+  topics: {
+    projects: ['Projeleri neler?', 'What are his projects?'],
+    experience: ['Deneyim özeti', 'Experience summary'],
+    education: ['Nerede okuyor?', 'Where does he study?'],
+    strengths: ['Güçlü yönleri neler?', 'What are his strengths?'],
+    availability: ['İş arıyor mu?', 'Is he open to work?'],
+    about_stack: ['Teknoloji yığını', 'Technology stack'],
+    hobbies: ['Hobileri neler?', 'What are his hobbies?'],
+    location: ['Nerede yaşıyor?', 'Where is he based?'],
+    guestbook: ['Yorum bırak', 'Leave a note'],
+    mail: ['Mail gönder', 'Send an email'],
+    contact_social: ['İletişim bilgileri', 'Contact details'],
+  },
+} as const

@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { bio, contactEmail as email, jobs, noteMoods, pages, projectPath, projects, slashCommands, social, suggestions, techStack, text } from './portfolio'
+import { assistant, bio, contactEmail as email, jobs, noteMoods, pages, projectPath, projects, slashCommands, social, suggestions, techStack, text } from './portfolio'
 import type { Language, Project, SlashCommand, Social } from './portfolio'
 import Landscape from './components/Landscape'
 import Preview from './components/ProjectPreview'
@@ -755,7 +755,31 @@ export default function App() {
       case 'guestbook': return text(lang, pages[4].label)
       case 'mail': return text(lang, ['E-posta taslağı', 'Email draft'])
       case 'contact_social': return text(lang, pages[5].label)
+      case 'job_detail': return match.items.map(item => item.company).join(', ')
+      case 'tech_usage': return match.techs.length ? match.techs.join(', ') : match.category ? text(lang, assistant.categories[match.category]) : text(lang, ['Teknoloji', 'Technology'])
+      case 'education': return text(lang, ['Eğitim', 'Education'])
+      case 'strengths': return text(lang, ['Güçlü yönler', 'Strengths'])
+      case 'availability': return text(lang, ['Çalışma durumu', 'Availability'])
+      case 'hobbies': return text(lang, ['Kod dışında', 'Outside of code'])
+      case 'location': return text(lang, ['Konum', 'Location'])
+      case 'not_shared': return text(lang, ['Paylaşılmayan bilgi', 'Not shared'])
+      case 'greeting': return text(lang, ['Sohbet', 'Chat'])
     }
+  }
+  /** A chip that asks the assistant a follow-up question. */
+  function askChip(prompt: string, lang: Language, key = prompt) {
+    return <button key={key} type="button" className={chatButton} onClick={() => queueTurn(prompt, parseChat(prompt, lang))}>{prompt}</button>
+  }
+  function jobEntry(job: (typeof jobs)[number], lang: Language) {
+    return <div key={job.company} className="grid gap-1.5">
+      <h4 className="text-sm font-semibold">{text(lang, job.role)}</h4>
+      <p className="text-sm text-sub">{job.company} · {text(lang, job.period)}</p>
+      <p className="text-sm leading-relaxed text-sub">{text(lang, job.summary)}</p>
+      <Tags items={job.stack}/>
+    </div>
+  }
+  function mailChip(lang: Language, prompt = text(lang, ['Mustafa’ya yaz', 'Write to Mustafa'])) {
+    return <button type="button" className={chatButton} onClick={() => queueTurn(prompt, parseChat(prompt, lang, 'mail'))}><span className="inline-flex items-center gap-2"><Icon name="mail"/>{prompt}</span></button>
   }
   function matchContent(turn: Turn, action: ChatMatch) {
     const lang = turn.language
@@ -799,6 +823,69 @@ export default function App() {
           <dl className="grid gap-3">{techStack.map(group => <div key={group.icon} className="grid gap-1.5"><dt className="flex items-center gap-2 text-sm font-semibold text-sub">{icon(group.icon)}{text(lang, group.label)}</dt><dd><Tags items={group.items}/></dd></div>)}</dl>
           <div className="mt-4">{jumpChip(pages[3].id, say('Hakkında sayfasını aç', 'Open the About page'))}</div>
         </ActionSurface>
+      case 'greeting': {
+        const examples = assistant.examples.map(item => text(lang, item))
+        return <section className="grid gap-3">
+          <p className="text-sm leading-relaxed text-sub">{text(lang, assistant.greeting[action.mode])}</p>
+          <div className="flex min-w-0 flex-wrap gap-2">{action.mode === 'bye' ? jumpChip(pages[4].id, say('Yorum Bırak sayfasına git', 'Go to the guestbook')) : examples.map(prompt => askChip(prompt, lang))}</div>
+        </section>
+      }
+      case 'job_detail':
+        return <ActionSurface title={label} eyebrow={eyebrow} icon={icon(pages[2].icon)}>
+          <div className="grid gap-4">{action.items.map(job => jobEntry(job, lang))}</div>
+          <div className="mt-4">{jumpChip(pages[2].id, say('Tüm deneyimi gör', 'See all experience'))}</div>
+        </ActionSurface>
+      case 'education': {
+        const school = jobs.find(job => job.company === 'İnönü Üniversitesi')
+        return <ActionSurface title={label} eyebrow={eyebrow} icon={icon('file')}>
+          {school && jobEntry(school, lang)}
+          <div className="mt-4">{jumpChip(pages[2].id, say('Tüm deneyimi gör', 'See all experience'))}</div>
+        </ActionSurface>
+      }
+      case 'tech_usage': {
+        const name = label
+        const allTech = [...new Set(techStack.flatMap(group => group.items))]
+        return <section className="grid min-w-0 gap-3">
+          {!action.listed ? <>
+            <p className="text-sm leading-relaxed text-sub">{say(`${name}, Mustafa’nın listelediği teknolojiler arasında yok. Kullandığı teknolojiler şunlar:`, `${name} isn’t among the technologies Mustafa lists. Here’s what he uses:`)}</p>
+            <Tags items={allTech}/>
+            <div className="flex flex-wrap gap-2">{mailChip(lang, say('Ona sor', 'Ask him'))}{jumpChip(pages[3].id, say('Hakkında sayfasını aç', 'Open the About page'))}</div>
+          </> : action.projects.length ? <>
+            <h3 className="font-semibold">{action.category && !action.techs.length ? say(`${name} kullanan ${action.projects.length} proje`, `${action.projects.length} ${name.toLowerCase()} projects`) : say(`${name} kullandığı ${action.projects.length} proje`, `${action.projects.length} projects using ${name}`)}</h3>
+            <div className="grid min-w-0 gap-3 @min-[680px]:grid-cols-2">{action.projects.map(item => <ProjectCard key={item.slug} project={item} language={lang} compact="summary" go={go} onPreview={setQuickProject}/>)}</div>
+            {action.jobs.some(job => !action.projects.some(item => item.name === job.company)) && <p className="text-sm text-sub">{say('Ayrıca:', 'Also:')} {action.jobs.filter(job => !action.projects.some(item => item.name === job.company)).map(job => job.company).join(', ')}</p>}
+          </> : action.jobs.length ? <ActionSurface title={name} eyebrow={eyebrow} icon={icon('layers')}>
+            <p className="mb-3 text-sm text-sub">{say(`${name} şu deneyimde kullanıldı:`, `${name} was used here:`)}</p>
+            <div className="grid gap-4">{action.jobs.map(job => jobEntry(job, lang))}</div>
+          </ActionSurface> : <>
+            <p className="text-sm leading-relaxed text-sub">{say(`${name}, Mustafa’nın teknoloji yığınında yer alıyor; öne çıkan projelerinde ayrıca listelenmemiş.`, `${name} is part of Mustafa’s stack, though it isn’t listed on his featured projects.`)}</p>
+            <div>{jumpChip(pages[3].id, say('Hakkında sayfasını aç', 'Open the About page'))}</div>
+          </>}
+        </section>
+      }
+      case 'strengths':
+        return <ActionSurface title={label} eyebrow={eyebrow} icon={icon('spark')}>
+          <ul className="grid list-disc gap-2 pl-5 text-sm leading-relaxed text-sub marker:text-quiet">{assistant.strengths.map(item => <li key={item[0]}>{text(lang, item)}</li>)}</ul>
+          <div className="mt-4 flex flex-wrap gap-2">{jumpChip(pages[1].id, say('Projeleri gör', 'See the projects'))}{mailChip(lang)}</div>
+        </ActionSurface>
+      case 'availability':
+      case 'not_shared':
+        return <section className="grid gap-3">
+          <p className="text-sm leading-relaxed text-sub">{text(lang, action.kind === 'availability' ? assistant.availability : assistant.notShared)}</p>
+          <div className="flex flex-wrap gap-2">{action.kind === 'availability' ? askChip(say('İş teklifi', 'Job offer'), lang) : mailChip(lang)}{jumpChip(pages[5].id, say('İletişim sayfasını aç', 'Open the Contact page'))}</div>
+        </section>
+      case 'hobbies':
+        return <section className="grid gap-3">
+          <p className="text-sm leading-relaxed text-sub">{text(lang, assistant.hobbies)}</p>
+          <div>{jumpChip(pages[3].id, say('Hakkında sayfasını aç', 'Open the About page'))}</div>
+        </section>
+      case 'location': {
+        const time = new Intl.DateTimeFormat(lang === 'tr' ? 'tr-TR' : 'en-US', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }).format(new Date())
+        return <section className="grid gap-3">
+          <p className="text-sm leading-relaxed text-sub">{text(lang, assistant.location)} {say(`Orada saat şu an ${time} (UTC+3).`, `It’s ${time} there right now (UTC+3).`)}</p>
+          <div>{jumpChip(pages[5].id, say('İletişim sayfasını aç', 'Open the Contact page'))}</div>
+        </section>
+      }
       case 'contact_social':
         return <section className="grid gap-3">
           <h3 className="font-semibold">{label}</h3>
@@ -829,7 +916,11 @@ export default function App() {
         </details>
         <div className="grid min-w-0 gap-5">{turn.matches.map(match => <div key={match.kind} data-intent={match.kind} className="min-w-0">{matchContent(turn, match)}</div>)}</div>
       </> : <div className="mt-2 grid gap-3">
-        <p className="text-sm leading-relaxed text-sub">{say('Bu soruyu portfolyodaki bir konuyla eşleştiremedim. Projeler, deneyim, teknoloji yığını ve bağlantılar hakkında sorabilir; not veya e-posta taslağı hazırlayabilirsin.', 'I couldn’t match that to a portfolio topic. Ask about projects, experience, the tech stack, or links, or start a note or email draft.')}</p>
+        {turn.suggest?.length ? <>
+          <p className="text-sm leading-relaxed text-sub">{say('Tam anlayamadım. Şunu mu demek istedin?', 'I didn’t quite get that. Did you mean:')}</p>
+          <div className="flex min-w-0 flex-wrap gap-2">{turn.suggest.flatMap(kind => kind in assistant.topics ? [askChip(text(lang, assistant.topics[kind as keyof typeof assistant.topics]), lang, kind)] : [])}</div>
+          <p className="text-sm text-quiet">{say('Ya da bunlardan birini seç:', 'Or pick one of these:')}</p>
+        </> : <p className="text-sm leading-relaxed text-sub">{say('Bu soruyu portfolyodaki bir konuyla eşleştiremedim. Projeleri, deneyimi, kullandığı teknolojileri, eğitimini, güçlü yönlerini ya da ona nasıl ulaşacağını sorabilirsin.', 'I couldn’t match that to a portfolio topic. Ask about his projects, experience, the technologies he uses, his education, his strengths, or how to reach him.')}</p>}
         <div className="flex min-w-0 flex-wrap gap-2">{recovery.map(item => {
           const prompt = text(lang, item.label)
           return <button key={item.command} type="button" className={chatButton} onClick={() => queueTurn(prompt, parseChat(prompt, lang, item.command))}>{prompt}</button>
