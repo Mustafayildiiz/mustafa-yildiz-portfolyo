@@ -638,7 +638,7 @@ export default function App() {
     return <form ref={composerRef} onSubmit={event => { event.preventDefault(); if (slashOpen && slashResults[slashIndex]) runSlash(slashResults[slashIndex]); else submitPrompt(draft) }} className={`glass relative w-full rounded-3xl p-1.5 text-left shadow-[0_20px_65px_var(--shadow),inset_0_1px_var(--shine)] md:p-2.5 ${landing ? '[--glass:var(--photo-glass)]' : ''}`}>
       <div className="relative">
         <textarea ref={input} data-popover value={draft} onChange={event => changeDraft(event.target.value)} rows={1} maxLength={1200} onKeyDown={composerKeys} aria-controls={slashOpen ? 'slash-list' : undefined} aria-activedescendant={slashOpen && slashResults[slashIndex] ? `slash-${slashResults[slashIndex].id}` : undefined} aria-label={t('Asistana mesaj yaz', 'Write a message to the assistant')} placeholder=" " className={`peer block min-h-11 w-full resize-none rounded-xl px-3.5 py-2.5 text-base leading-6 md:py-3 ${landing ? 'h-13 md:h-18' : ''}`}/>
-        <span aria-hidden="true" className="pointer-events-none absolute inset-x-3.5 top-2.5 hidden truncate text-base leading-6 text-sub peer-placeholder-shown:block md:top-3"><span className="md:hidden">{t('Bir soru sor veya / yaz…', 'Ask anything or type /…')}</span><span className="hidden md:inline">{t('Bir soru sor, not bırak veya e-posta hazırla…', 'Ask a question, leave a note, or draft an email…')}</span></span>
+        <span aria-hidden="true" className="pointer-events-none absolute inset-x-3.5 top-2.5 hidden truncate text-base leading-6 text-sub peer-placeholder-shown:block md:top-3"><span className="md:hidden">{t('Bir soru sor veya / yaz…', 'Ask anything or type /…')}</span><span className="hidden md:inline">{t('Bir soru sor ya da komutlar için / yaz…', 'Ask a question, or type / for commands…')}</span></span>
       </div>
       <div className="flex items-center gap-0.5 px-0.5 md:gap-1">
         <div className="relative" data-popover>
@@ -646,7 +646,7 @@ export default function App() {
         </div>
         <div className="relative min-w-0" data-popover>
           <button data-trigger="model" type="button" onClick={() => setPopover(popover === 'model' ? '' : 'model')} aria-expanded={popover === 'model'} aria-label={`${t('Yanıt modu', 'Response mode')}: ${model}`} className="tactile flex min-h-11 min-w-11 max-w-full items-center gap-1 rounded-xl px-1.5 text-sm font-medium text-sub hover:bg-tint hover:text-ink md:gap-2 md:px-2"><Icon name="spark"/><span className="truncate">{model === 'Portfolio' ? t('Portfolyo', 'Portfolio') : t('Kısa yanıt', 'Quick answer')}</span><Icon name="down" className="hidden min-[360px]:block"/></button>
-          {popover === 'model' && <div className={`glass animate-enter absolute left-0 z-30 w-53 rounded-2xl p-1.5 ${landing ? 'top-full' : 'bottom-[calc(100%+6px)]'}`}>{['Portfolio', 'Quick'].map(item => <button key={item} type="button" onClick={() => { setModel(item); setPopover('') }} aria-pressed={model === item} className={navStyle}><Icon name={item === 'Portfolio' ? 'spark' : 'terminal'} size={16}/>{item === 'Portfolio' ? t('Portfolyo', 'Portfolio') : t('Kısa yanıt', 'Quick answer')}{model === item && <Icon name="check" size={16} className="ml-auto"/>}</button>)}</div>}
+          {popover === 'model' && <div className={`glass animate-enter absolute left-0 z-30 w-53 rounded-2xl p-1.5 ${landing ? 'bottom-[calc(100%+6px)] md:top-full md:bottom-auto' : 'bottom-[calc(100%+6px)]'}`}>{['Portfolio', 'Quick'].map(item => <button key={item} type="button" onClick={() => { setModel(item); setPopover('') }} aria-pressed={model === item} className={navStyle}><Icon name={item === 'Portfolio' ? 'spark' : 'terminal'} size={16}/>{item === 'Portfolio' ? t('Portfolyo', 'Portfolio') : t('Kısa yanıt', 'Quick answer')}{model === item && <Icon name="check" size={16} className="ml-auto"/>}</button>)}</div>}
         </div>
         <div className="ml-auto flex items-center gap-1">
           <button type="button" aria-pressed={listening} onClick={microphone} aria-label={listening ? t('Dinlemeyi durdur', 'Stop listening') : t('Sesli giriş', 'Voice input')} title={t('Sesli giriş', 'Voice input')} className={`${iconButton} ${listening ? 'bg-tint text-ink ring-1 ring-current' : ''}`}><Icon name="mic"/></button>
@@ -861,24 +861,31 @@ export default function App() {
         </div>
       </header>
       <main ref={scroll} tabIndex={-1} id="portfolio-content" className="relative z-10 min-h-0 flex-1 overflow-x-hidden overflow-y-auto outline-none [contain:layout_paint]">
-        {landing ? <div key="landing" className="photo-controls animate-enter relative flex min-h-full flex-col items-center justify-center safe-mobile-x pt-10 pb-[max(32px,env(safe-area-inset-bottom))] [--glass:var(--photo-glass)] [--mobile-gutter:20px] md:pt-10 md:pb-24 md:[--mobile-gutter:32px]">
-          <section className="w-full max-w-[790px] text-center" aria-labelledby="hero-heading">
-            <div className="glass mx-auto mb-6 inline-flex max-w-full items-center gap-1.5 rounded-full py-1.5 pr-2.5 pl-1.5 text-left text-sm font-medium md:mb-6 md:gap-2.5 md:pr-3.5">
+        {landing ? <div key="landing" className="photo-controls animate-enter relative flex min-h-full flex-col safe-mobile-x pt-4 [--glass:var(--photo-glass)] [--mobile-gutter:20px] md:items-center md:justify-center md:pt-10 md:pb-24 md:[--mobile-gutter:32px]">
+          <section className="mx-auto flex w-full max-w-[790px] flex-1 flex-col text-center md:flex-none" aria-labelledby="hero-heading">
+            <div className="flex flex-1 flex-col items-center justify-center pb-6 md:block md:flex-none md:pb-0">
+              <div className="glass mx-auto mb-5 inline-flex max-w-full items-center gap-1.5 rounded-full py-1.5 pr-2.5 pl-1.5 text-left text-sm font-medium md:mb-6 md:gap-2.5 md:pr-3.5">
               <Avatar className="size-7"/><span>{portfolioName}</span><span className="h-3 w-px shrink-0 bg-line"/><span className="text-sub">{role}</span>
             </div>
-            <h1 id="hero-heading" className={`photo-headline mx-auto max-w-2xl text-balance ${heading}`}>{t('Mustafa hakkında ne bilmek istiyorsun?', 'What would you like to know about Mustafa?')}</h1>
-            <div className="mx-auto mt-6 mb-6 flex w-full flex-wrap justify-center gap-2 max-[380px]:gap-1.5 md:mb-3">{social.slice(0, 3).map(item => profileLink(item, 'glass tactile group inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm text-sub hover:bg-hover hover:text-ink max-[380px]:px-3 [&>span:last-child]:gap-1.5 md:px-3 md:[&>span:last-child]:gap-2', <><Icon name={item.icon}/>{item.name}<Icon name="eye" className="hidden text-quiet md:block"/></>))}</div>
-            {composer()}
-            <div className="question-rail relative mt-6 max-md:-mx-[var(--mobile-gutter)] md:mt-4"><div role="group" aria-label={t('Soru önerileri', 'Suggested questions')} className={`${chipStrip} max-md:px-[var(--mobile-gutter)] max-md:scroll-px-[var(--mobile-gutter)] md:p-0`}>
+              <h1 id="hero-heading" className={`photo-headline mx-auto max-w-2xl text-balance ${heading}`}>{t('Mustafa hakkında ne bilmek istiyorsun?', 'What would you like to know about Mustafa?')}</h1>
+              <div className="mx-auto mt-5 flex w-full flex-wrap justify-center gap-2 max-[380px]:gap-1.5 md:mt-6 md:mb-3">{social.slice(0, 3).map(item => profileLink(item, 'glass tactile group inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm text-sub hover:bg-hover hover:text-ink max-[380px]:px-3 [&>span:last-child]:gap-1.5 md:px-3 md:[&>span:last-child]:gap-2', <><Icon name={item.icon}/>{item.name}<Icon name="eye" className="hidden text-quiet md:block"/></>))}</div>
+            </div>
+            <div className="sticky bottom-0 z-10 flex flex-col pb-[max(12px,env(safe-area-inset-bottom))] md:static md:pb-0">
+              {composer()}
+              <div className="question-rail relative mb-2.5 max-md:-order-1 max-md:-mx-[var(--mobile-gutter)] md:mt-4 md:mb-0"><div role="group" aria-label={t('Soru önerileri', 'Suggested questions')} className={`${chipStrip} max-md:px-[var(--mobile-gutter)] max-md:scroll-px-[var(--mobile-gutter)] md:p-0`}>
               {suggestions.map((item, index) => <button {...magnetic} key={item.label[0]} type="button" onClick={() => submitPrompt(title(item.label))} className="glass tactile magnetic inline-flex min-h-11 items-center rounded-full px-4 text-sm text-sub hover:bg-hover hover:text-ink"><span className="magnetic-content">{index === 4 ? <><span className="md:hidden">{t('Neden ben?', 'Why hire?')}</span><span className="hidden md:inline">{title(item.label)}</span></> : title(item.label)}</span></button>)}
+              {recovery.slice(3).map((item, index) => {
+                const prompt = title(item.label)
+                return <button key={item.command} type="button" className="glass tactile inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm text-sub hover:bg-hover hover:text-ink md:hidden" onClick={() => queueTurn(prompt, parseChat(prompt, language, item.command))}><Icon name={index === 0 ? 'note' : 'mail'}/>{prompt}</button>
+              })}
             </div></div>
-            <div role="group" aria-label={t('Sohbet işlemleri', 'Chat actions')} className={`${chipStrip} mt-3 max-md:flex-wrap max-md:justify-center max-md:overflow-visible md:p-0`}>
+            <div role="group" aria-label={t('Sohbet işlemleri', 'Chat actions')} className={`${chipStrip} hidden md:mt-3 md:flex md:p-0`}>
               {recovery.slice(3).map((item, index) => {
                 const prompt = title(item.label)
                 return <button key={item.command} {...magnetic} type="button" className={`${chatButton} glass !rounded-full max-md:px-2.5 max-md:[--glass:color-mix(in_srgb,var(--photo-glass)_84%,var(--ink))]`} onClick={() => queueTurn(prompt, parseChat(prompt, language, item.command))}><span className="magnetic-content inline-flex items-center gap-1.5 md:gap-2"><Icon name={index === 0 ? 'note' : 'mail'}/>{prompt}<Icon name="right" className="hidden md:block"/></span></button>
               })}
             </div>
-            <div className={`mt-4 hidden flex-wrap items-center justify-center gap-x-2 font-mono md:flex ${smallLabel}`}><button className="tactile flex min-h-11 items-center gap-2 rounded-lg px-1 hover:text-ink" onClick={openSearch}><Keys>Ctrl K</Keys>{t('ile arama', 'to search')}</button><span aria-hidden="true">·</span><button className="tactile flex min-h-11 items-center gap-2 rounded-lg px-1 hover:text-ink" onClick={openSlash}><Keys>/</Keys>{t('ile komut çalıştır', 'for commands')}</button></div>
+            </div>
           </section>
         </div> : null}
         {!!turns.length && <div key="conversation" className={`${isChat ? 'action-arrival flex' : 'hidden'} mx-auto min-h-full w-full max-w-216 flex-col safe-mobile-x [--glass:var(--veil-glass)] md:[--mobile-gutter:32px]`}>
