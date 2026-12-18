@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
@@ -17,6 +18,9 @@ import { AboutBento, ExperienceTimeline } from './components/PortfolioSections'
 import { ActionSurface, GuestCard, MailCard, chatButton } from './components/ChatCards'
 import { downloadResume, mailto, normalizePrompt, parseChat, parseGuest } from './chatActions'
 import type { ChatMatch, ChatResult, MailDraft } from './chatActions'
+
+// Loaded only when someone types the hidden /yonetim command.
+const ModerationPanel = dynamic(() => import('./components/ModerationPanel'), { ssr: false })
 
 const paths: Record<string, ReactNode> = {
   chat: <><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 11.5h7"/></>,
@@ -202,7 +206,8 @@ function Modal({ children, onClose, label, className = '', drawer = false, windo
     className={`${drawer ? 'mobile-nav-dialog fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(82vw,300px)] max-w-none overflow-visible bg-transparent lg:hidden' : `fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] overflow-visible bg-transparent ${windowed ? 'max-w-[700px]' : 'max-w-140'}`} text-ink backdrop:bg-black/50 ${!drawer ? 'backdrop:backdrop-blur-sm' : ''} ${className}`}><div className={drawer ? 'h-full' : windowed ? 'glass flex max-h-[85dvh] animate-[browser-in_340ms_var(--ease-glide)] flex-col overflow-hidden rounded-3xl shadow-[0_24px_100px_#0007] [--glass:var(--panel-glass)]' : 'glass animate-enter max-h-[85dvh] overflow-auto rounded-2xl'}>{children}</div></dialog>
 }
 
-type Turn = ChatResult & { prompt: string; newest: number; model: string; followups?: string[]; noteSent?: boolean }
+/** `admin`: the hidden /yonetim command, which shows moderation in the chat instead of an answer. */
+type Turn = ChatResult & { prompt: string; newest: number; model: string; followups?: string[]; noteSent?: boolean; admin?: boolean }
 type Note = { id: string; name: string; message: string; createdAt: string; messageEn?: string | null; links?: NoteLinks }
 
 function shortTitle(prompt: string) {
@@ -485,6 +490,13 @@ export default function App() {
     const prompt = value.trim()
     if (!prompt) { input.current?.focus(); return }
     const slashName = normalizePrompt(prompt)
+    // Hidden on purpose: not in the command list or autocomplete. The API still requires the admin token.
+    if (slashName === '/yonetim' || slashName === '/admin') {
+      const newest = ++counter.current
+      setTurns(items => [...items, { language, matches: [], prompt, newest, model, admin: true }])
+      clearComposer()
+      return
+    }
     const command = slashCommands.find(item => item.names.some(name => name === slashName) || (item.id === 'guestbook' && slashName === '/yorumlar'))
     if (command) { runSlash(command); return }
     const parsed = parseChat(prompt, language)
@@ -910,7 +922,7 @@ export default function App() {
     const say = (tr: string, en: string) => text(lang, [tr, en])
     return <div lang={lang} className="min-w-0">
       <div className="flex min-h-8 items-center gap-2 text-sm font-medium md:min-h-0 md:pt-1"><span className="glass grid size-8 shrink-0 place-items-center rounded-xl md:hidden"><Icon name="spark"/></span>{say('Portfolyo asistanı', 'Portfolio assistant')}</div>
-      {turn.matches.length ? <>
+      {turn.admin ? <div className="mt-3 min-w-0"><ModerationPanel inChat/></div> : turn.matches.length ? <>
         <details className={`group mt-1 ${smallLabel}`}>
           <summary className="tactile flex min-h-11 w-fit list-none items-center gap-2 rounded-lg hover:text-ink [&::-webkit-details-marker]:hidden">{say('İki adımda tamamlandı', 'Completed in 2 steps')}<Icon name="down" className="transition-transform group-open:rotate-180"/></summary>
           <ol className="animate-enter list-decimal space-y-1 pb-3 pl-5 wrap-anywhere">
