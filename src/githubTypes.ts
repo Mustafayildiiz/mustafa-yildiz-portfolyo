@@ -18,3 +18,13 @@ export type GithubActivity = {
   }
   fetchedAt: string
 }
+
+/** Latest activity of one public project repository. */
+export type RepoActivity = {
+  name: string
+  url: string
+  /** Commits on the default branch. */
+  commits: number
+  pushedAt: string
+  recent: { message: string; date: string; url: string; sha: string }[]
+}

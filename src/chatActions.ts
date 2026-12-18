@@ -86,7 +86,7 @@ for (const name of [...techStack.flatMap(group => group.items), ...projects.flat
   const key = normalizePrompt(name).replace(/\s*\/.*$/, '').replace(/\s+\d+$/, '')
   if (!techNames.has(key)) techNames.set(key, name)
 }
-for (const skip of ['it denetimi', 'veri analizi', 'liderlik', 'organizasyon', 'makine ogrenmesi', 'bilgisayarli goru', 'devops']) techNames.delete(skip)
+for (const skip of ['it denetimi', 'veri analizi', 'liderlik', 'organizasyon', 'ekip calismasi', 'makine ogrenmesi', 'bilgisayarli goru', 'devops']) techNames.delete(skip)
 techNames.set('golang', 'Go'); techNames.set('yolo', 'YOLO'); techNames.set('spring', 'Spring Boot'); techNames.set('postgres', 'PostgreSQL'); techNames.set('win32', 'Win32 / WinRT')
 /** Well-known technologies he does not list, so the answer can say so instead of guessing. */
 const otherTech = new Map<string, string>([

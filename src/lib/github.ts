@@ -1,4 +1,5 @@
-import type { GithubActivity } from '@/githubTypes'
+import type { GithubActivity, RepoActivity } from '@/githubTypes'
+import { projects } from '@/portfolio'
 
 const LOGIN = 'Mustafayildiiz'
 const LEVELS = { NONE: 0, FIRST_QUARTILE: 1, SECOND_QUARTILE: 2, THIRD_QUARTILE: 3, FOURTH_QUARTILE: 4 } as const
@@ -74,5 +75,51 @@ export async function fetchGithubActivity(now = new Date()): Promise<GithubActiv
       })),
     },
     fetchedAt: now.toISOString(),
+  }
+}
+
+const REPO_QUERY = `query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    isPrivate url pushedAt nameWithOwner
+    defaultBranchRef { target { ... on Commit { history(first: 3) { totalCount nodes { messageHeadline committedDate url abbreviatedOid } } } } }
+  }
+}`
+type RepoResponse = {
+  data?: { repository: {
+    isPrivate: boolean; url: string; pushedAt: string; nameWithOwner: string
+    defaultBranchRef: { target: { history?: { totalCount: number; nodes: { messageHeadline: string; committedDate: string; url: string; abbreviatedOid: string }[] } } } | null
+  } | null }
+  errors?: { message: string }[]
+}
+
+/** Only the public repositories linked from the projects can be asked for, so the route cannot be used as a general GitHub proxy. */
+export const projectRepos = new Map(projects.flatMap(item => {
+  const match = item.repo?.match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)$/)
+  return match ? [[match[2].toLowerCase(), { owner: match[1], name: match[2] }] as const] : []
+}))
+
+/** The last few commits on a project's default branch. Returns null for an empty or private repository. */
+export async function fetchRepoActivity(key: string): Promise<RepoActivity | null> {
+  const token = process.env.GITHUB_TOKEN
+  if (!token) throw new GithubUnavailable('GITHUB_TOKEN is not set')
+  const repo = projectRepos.get(key.toLowerCase())
+  if (!repo) return null
+  const response = await fetch('https://api.github.com/graphql', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'User-Agent': 'portfolio-site' },
+    body: JSON.stringify({ query: REPO_QUERY, variables: repo }),
+    cache: 'no-store',
+  })
+  if (!response.ok) throw new Error(`GitHub responded ${response.status}`)
+  const body = await response.json() as RepoResponse
+  const data = body.data?.repository
+  const history = data?.defaultBranchRef?.target.history
+  if (!data || data.isPrivate || !history?.totalCount) return null
+  return {
+    name: data.nameWithOwner,
+    url: data.url,
+    commits: history.totalCount,
+    pushedAt: data.pushedAt,
+    recent: history.nodes.map(node => ({ message: node.messageHeadline.slice(0, 140), date: node.committedDate, url: node.url, sha: node.abbreviatedOid })),
   }
 }

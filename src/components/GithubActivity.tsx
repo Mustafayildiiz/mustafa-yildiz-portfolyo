@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import type { GithubActivity as Activity } from '../githubTypes'
+import type { GithubActivity as Activity, RepoActivity as Repo } from '../githubTypes'
 import type { Language } from '../portfolio'
 
 type State = { status: 'loading' } | { status: 'ready'; data: Activity } | { status: 'error' }
@@ -113,4 +113,60 @@ export function MonthActivity({ data, language, compact = false }: { data: Activ
 export function GithubSummary({ data, language }: { data: Activity; language: Language }) {
   const t = (tr: string, en: string) => language === 'tr' ? tr : en
   return <p className="text-sm text-sub"><span className="font-semibold text-ink tabular-nums">{number(language, data.total)}</span> {t('katkı, son bir yılda', 'contributions in the last year')}</p>
+}
+
+const repoRequests = new Map<string, Promise<Repo | null>>()
+function loadRepo(name: string) {
+  let request = repoRequests.get(name)
+  if (!request) {
+    request = fetch(`/github-data/repo?name=${encodeURIComponent(name)}`).then(response => response.ok ? response.json() as Promise<Repo> : null).catch(() => { repoRequests.delete(name); return null })
+    repoRequests.set(name, request)
+  }
+  return request
+}
+
+function ago(language: Language, iso: string) {
+  const seconds = (new Date(iso).getTime() - Date.now()) / 1000
+  const format = new Intl.RelativeTimeFormat(locale(language), { numeric: 'auto' })
+  for (const [unit, size] of [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]] as const) {
+    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit)
+  }
+  return format.format(0, 'minute')
+}
+
+/** Latest commits of a project's public repository. Renders nothing while loading or if GitHub is unavailable. */
+export function RepoCommits({ repo, language }: { repo: string; language: Language }) {
+  const name = repo.split('/').pop() ?? ''
+  const [data, setData] = useState<Repo | null>(null)
+  useEffect(() => {
+    let live = true
+    loadRepo(name).then(result => { if (live) setData(result) })
+    return () => { live = false }
+  }, [name])
+  if (!data) return null
+  const t = (tr: string, en: string) => language === 'tr' ? tr : en
+  return <div className="relative rounded-xl border border-line bg-tint p-3">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <h4 className="text-sm font-semibold">{t('Son commit’ler', 'Latest commits')}</h4>
+      <p className="text-xs text-quiet"><span className="tabular-nums">{number(language, data.commits)}</span> {t('commit', data.commits === 1 ? 'commit' : 'commits')} · {t('son güncelleme', 'updated')} {ago(language, data.pushedAt)}</p>
+    </div>
+    <ul className="mt-2 divide-y divide-(--line)">
+      {data.recent.map(commit => <li key={commit.sha} className="flex min-w-0 items-baseline gap-3 py-1.5">
+        <a href={commit.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-sm underline-offset-2 hover:underline">{commit.message}</a>
+        <time dateTime={commit.date} className="shrink-0 font-mono text-xs text-quiet">{ago(language, commit.date)}</time>
+      </li>)}
+    </ul>
+  </div>
+}
+
+/** Contribution calendar and this month's commits, for chat answers about GitHub. */
+export function GithubChatCard({ language }: { language: Language }) {
+  const github = useGithubActivity()
+  if (github.status !== 'ready') return null
+  const t = (tr: string, en: string) => language === 'tr' ? tr : en
+  return <div className="glass grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl p-3.5">
+    <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold">{t('GitHub etkinliği', 'GitHub activity')}</h4><GithubSummary data={github.data} language={language}/></div>
+    <ContributionCalendar data={github.data} language={language}/>
+    <MonthActivity data={github.data} language={language} compact/>
+  </div>
 }

@@ -35,7 +35,7 @@ export function AboutBento({ language, icon, avatar }: SectionProps & { avatar: 
       <div className="flex items-center justify-between gap-4"><span className={eyebrow}>01 / {t('Biyografi', 'Biography')}</span>{avatar}</div>
       <div><h2 className="max-w-[23ch] text-2xl leading-tight font-semibold tracking-[-.035em] sm:text-3xl">{t('Merhaba, ben Mustafa Yıldız.', 'Hi, I’m Mustafa Yıldız.')}</h2><p className="mt-3 max-w-[56ch] text-sm leading-relaxed text-sub">{text(language, bio[0])}</p></div>
       <p className="max-w-[56ch] text-sm leading-relaxed text-sub">{text(language, bio[1])}</p>
-      <div className="mt-auto border-t border-line pt-4"><h3 className="text-sm font-semibold">{t('Kod dışında', 'Outside of code')}</h3><p className="mt-1 text-sm leading-relaxed text-sub">{t('Okçuluk yapıyorum; bir okçuluk topluluğunu yönetiyorum.', 'I do archery and run an archery club.')}</p></div>
+      <div className="mt-auto border-t border-line pt-4"><h3 className="text-sm font-semibold">{t('Kod dışında', 'Outside of code')}</h3><p className="mt-1 text-sm leading-relaxed text-sub">{t('Okçuluk yapıyorum; bir okçuluk topluluğunun yönetiminde yer alıyorum.', 'I do archery and sit on an archery club’s board.')}</p></div>
     </section>
     <section {...glassTilt} className={`${panel} isolate flex min-h-60 flex-col overflow-hidden @min-[700px]:col-span-5`}>
       <svg aria-hidden="true" viewBox="0 0 180 180" className="pointer-events-none absolute -top-8 -right-10 -z-10 w-50 text-quiet opacity-20"><g fill="none" stroke="currentColor"><circle cx="90" cy="90" r="79"/><ellipse cx="90" cy="90" rx="40" ry="79"/><path d="M11 90h158M90 11v158M20 54h140M20 126h140"/></g></svg>

@@ -8,6 +8,7 @@ import { assistant, bio, contactEmail as email, jobs, noteMoods, pages, projectP
 import type { Language, Project, SlashCommand, Social } from './portfolio'
 import Landscape from './components/Landscape'
 import Preview from './components/ProjectPreview'
+import { GithubChatCard, RepoCommits } from './components/GithubActivity'
 import ProfileInspector, { ProfileContent } from './components/ProfileInspector'
 import { Floating, HoldLink, SidebarNavigation, glassTilt, magnetic } from './components/WorkspaceMotion'
 import { NoteLinkFields, NoteLinkIcons } from './components/NoteLinkFields'
@@ -125,14 +126,16 @@ function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; 
 function ProjectCard({ project, language, compact, go, onPreview }: { project: Project; language: Language; compact?: 'detail' | 'summary'; go: (id: string) => void; onPreview?: (item: Project) => void }) {
   if (compact) {
     const detail = compact === 'detail'
-    return <section {...glassTilt} className="glass tilt-card relative grid min-w-0 content-start gap-3 rounded-[20px] p-3.5 [contain:layout_paint]">
+    return <section {...glassTilt} className="glass tilt-card relative grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-[20px] p-3.5 [contain:layout_paint]">
       <div className="relative flex min-w-0 flex-wrap items-center gap-2.5">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-tint"><Icon name={project.icon} size={18}/></span>
         <div className="min-w-0 flex-1"><h3 className="font-semibold">{project.name}</h3><p className="text-sm text-sub">{text(language, project.kind)}</p></div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-tint px-2 py-1 text-xs text-sub"><Dot active={project.active}/>{text(language, project.active ? ['Aktif', 'Active'] : ['Planlanıyor', 'Planned'])}</span>
       </div>
+      {detail && project.image && <div className="relative w-full max-w-[460px]"><Preview project={project}/></div>}
       <p className="relative text-sm leading-relaxed text-sub">{text(language, detail ? project.overview : project.caption)}</p>
       <Tags items={project.stack}/>
+      {detail && project.repo && <RepoCommits repo={project.repo} language={language}/>}
       <div className="relative flex flex-wrap items-center gap-2">
         <a href={routeHref(projectPath(project))} onClick={event => follow(event, projectPath(project), go)} className={chatButton}><span className="inline-flex items-center gap-2">{text(language, ['Sayfayı aç', 'Open page'])}<Icon name="right"/></span></a>
         {onPreview && <button type="button" className={chatButton} onClick={() => onPreview(project)}><span className="inline-flex items-center gap-2"><Icon name="eye"/>{text(language, ['Önizle', 'Preview'])}</span></button>}
@@ -897,6 +900,7 @@ export default function App() {
               <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{item.name}</span><span className="block text-sm wrap-anywhere text-sub">{new URL(item.url).hostname.replace(/^www\./, '')}</span></span><span className="flex shrink-0 items-center gap-1 rounded-lg border border-line bg-tint p-2 text-sm" aria-hidden="true">{icon('eye')}<span className="hidden min-[370px]:inline">{say('Önizle', 'Preview')}</span></span>
             </>, lang))}</div>
           </>}
+          {!action.addressOnly && action.items.some(item => item.name === 'GitHub') && action.items.length < social.length && <GithubChatCard language={lang}/>}
           {jumpChip(pages[5].id, say('İletişim sayfasını aç', 'Open the Contact page'))}
         </section>
     }
