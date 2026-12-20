@@ -1,11 +1,10 @@
-import { GuestbookUnavailable, isAdmin, listNotes, moderate, updateNote, validateNote } from '@/lib/guestbook'
+import { GuestbookUnavailable, listNotes, moderate, refuseAdmin, updateNote, validateNote } from '@/lib/guestbook'
 
 export const dynamic = 'force-dynamic'
 
-const unauthorized = () => Response.json({ error: 'unauthorized' }, { status: 401 })
-
 export async function GET(request: Request) {
-  if (!isAdmin(request)) return unauthorized()
+  const refusal = await refuseAdmin(request)
+  if (refusal) return refusal
   try {
     const [pending, approved] = await Promise.all([listNotes('pending', 200), listNotes('approved', 200)])
     return Response.json({ pending, approved }, { headers: { 'Cache-Control': 'no-store' } })
@@ -16,7 +15,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!isAdmin(request)) return unauthorized()
+  const refusal = await refuseAdmin(request)
+  if (refusal) return refusal
   const body: unknown = await request.json().catch(() => null)
   const { id, action, note } = (body ?? {}) as Record<string, unknown>
   if (typeof id !== 'string' || (action !== 'approve' && action !== 'reject' && action !== 'edit')) return Response.json({ error: 'invalid' }, { status: 400 })

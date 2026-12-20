@@ -14,6 +14,7 @@ import ProfileInspector, { ProfileContent } from './components/ProfileInspector'
 import { Floating, HoldLink, SidebarNavigation, glassTilt, magnetic } from './components/WorkspaceMotion'
 import { NoteLinkFields, NoteLinkIcons } from './components/NoteLinkFields'
 import { linksFromForm, publicLinks, type NoteLinks, type VisitorNote } from './noteLinks'
+import { OWNER_KEY, VISIT_KEY } from './visitTypes'
 import { AwardBadge, ExperienceTimeline, JobPhotos, PhotoViewer, TeamList } from './components/Experience'
 import type { Gallery } from './components/Experience'
 import { AboutBento } from './components/PortfolioSections'
@@ -238,6 +239,15 @@ function readRoute() {
   return pages.some(page => page.id === path) || projects.some(project => projectPath(project) === path) ? path : 'sohbet'
 }
 
+/** Tells the visitor log about this visit: once per tab, and never from the owner's browser. */
+function reportVisit() {
+  try {
+    if (localStorage.getItem(OWNER_KEY) || sessionStorage.getItem(VISIT_KEY)) return
+    sessionStorage.setItem(VISIT_KEY, '1')
+  } catch { /* private mode: the server still ignores repeats */ }
+  void fetch('/ziyaret', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ route: readRoute(), referrer: document.referrer }) }).catch(() => {})
+}
+
 export default function App() {
   const [language, setLanguage] = useState<Language>('tr')
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
@@ -295,6 +305,7 @@ export default function App() {
   const themeLabel = theme === 'dark' ? t('Aydınlık tema', 'Light theme') : t('Karanlık tema', 'Dark theme')
   const dateLocale = language === 'tr' ? 'tr-TR' : 'en-US'
 
+  useEffect(() => { reportVisit() }, [])
   useEffect(() => {
     setRoute(readRoute())
     window.history.replaceState({ portfolioIndex: 0 }, '')

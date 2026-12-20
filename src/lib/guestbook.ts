@@ -102,7 +102,7 @@ export async function updateNote(id: string, input: NoteInput): Promise<boolean>
   return true
 }
 
-export function isAdmin(request: Request) {
+function isAdmin(request: Request) {
   const expected = process.env.ADMIN_TOKEN
   const header = request.headers.get('authorization') ?? ''
   const given = header.startsWith('Bearer ') ? header.slice(7) : ''
@@ -110,6 +110,42 @@ export function isAdmin(request: Request) {
   const a = Buffer.from(given)
   const b = Buffer.from(expected)
   return a.length === b.length && timingSafeEqual(a, b)
+}
+
+const ADMIN_FAILURES = 10
+const ADMIN_WINDOW = 600
+const adminKey = (address: string) => `guestbook:admin-fail:${address}`
+
+/**
+ * Admin check with a limit of 10 wrong keys per address every 10 minutes. Once blocked, even the right key is refused until the window ends.
+ * Storage errors don't block sign-in: the key is still checked.
+ */
+export async function checkAdmin(request: Request): Promise<'ok' | 'denied' | 'limited'> {
+  if (!request.headers.get('authorization')) return 'denied'
+  const store = redis()
+  const key = adminKey(clientAddress(request))
+  try {
+    if (store && Number(await store.get(key) ?? 0) >= ADMIN_FAILURES) return 'limited'
+  } catch (error) { console.error('admin limit read failed', error) }
+  if (isAdmin(request)) return 'ok'
+  try {
+    if (store) {
+      const tx = store.multi()
+      tx.set(key, 0, { nx: true, ex: ADMIN_WINDOW })
+      tx.incr(key)
+      await tx.exec()
+    }
+  } catch (error) { console.error('admin limit write failed', error) }
+  return 'denied'
+}
+
+/** Every admin route must start with this. Returns the refusal to send, or null when the request carries the right key. */
+export async function refuseAdmin(request: Request) {
+  const access = await checkAdmin(request)
+  if (access === 'ok') return null
+  return access === 'limited'
+    ? Response.json({ error: 'rate_limited' }, { status: 429 })
+    : Response.json({ error: 'unauthorized' }, { status: 401 })
 }
 
 export function clientAddress(request: Request) {

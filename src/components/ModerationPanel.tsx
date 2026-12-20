@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { EMAIL_MAX, LINK_MAX, linkFields, linksFromForm, type NoteLinks } from '@/noteLinks'
+import { OWNER_KEY } from '@/visitTypes'
+import VisitorLog from './VisitorLog'
 
 type Note = { id: string; name: string; message: string; createdAt: string; status: 'pending' | 'approved'; links?: NoteLinks; editedAt?: string }
 type Lists = { pending: Note[]; approved: Note[] }
@@ -19,11 +21,16 @@ function writeToken(value: string) {
   try { if (value) sessionStorage.setItem(TOKEN_KEY, value); else sessionStorage.removeItem(TOKEN_KEY) } catch { /* private mode */ }
 }
 
-/** Sign-in and the moderation lists. Used by the /yonetim page and by the hidden /yonetim chat command; both share the session token. */
+/** Keeps the owner's own browser out of the visitor log, also after signing out. */
+function markOwner() {
+  try { localStorage.setItem(OWNER_KEY, '1') } catch { /* private mode */ }
+}
+
+/** Sign-in, the visitor log and the moderation lists. Used by the /yonetim page and by the hidden /yonetim chat command; both share the session token. */
 export default function ModerationPanel({ inChat = false }: { inChat?: boolean }) {
   const [token, setToken] = useState('')
   const [lists, setLists] = useState<Lists | null>(null)
-  const [state, setState] = useState<'idle' | 'loading' | 'error' | 'denied'>('idle')
+  const [state, setState] = useState<'idle' | 'loading' | 'error' | 'denied' | 'limited'>('idle')
   const [busy, setBusy] = useState('')
   const [editing, setEditing] = useState('')
   const [editError, setEditError] = useState('')
@@ -32,8 +39,9 @@ export default function ModerationPanel({ inChat = false }: { inChat?: boolean }
     setState('loading')
     const response = await fetch('/api/yonetim', { headers: { Authorization: `Bearer ${key}` }, cache: 'no-store' }).catch(() => null)
     if (response?.status === 401) { writeToken(''); setToken(''); setLists(null); setState('denied'); return }
+    if (response?.status === 429) { setState('limited'); return }
     if (!response?.ok) { setState('error'); return }
-    writeToken(key); setToken(key); setLists(await response.json()); setState('idle')
+    writeToken(key); markOwner(); setToken(key); setLists(await response.json()); setState('idle')
   }, [])
 
   useEffect(() => {
@@ -46,7 +54,7 @@ export default function ModerationPanel({ inChat = false }: { inChat?: boolean }
     const response = await fetch('/api/yonetim', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id, action }) }).catch(() => null)
     setBusy('')
     if (response?.ok) await load(token)
-    else setState('error')
+    else setState(response?.status === 429 ? 'limited' : 'error')
   }
 
   async function save(event: FormEvent<HTMLFormElement>, id: string) {
@@ -58,7 +66,7 @@ export default function ModerationPanel({ inChat = false }: { inChat?: boolean }
     setBusy('')
     if (response?.ok) { setEditing(''); await load(token) }
     else if (response?.status === 400) setEditError('Ad, mesaj veya bağlantılardan biri geçersiz. LinkedIn ve GitHub bağlantısı kendi sitelerine ait olmalı.')
-    else setState('error')
+    else setState(response?.status === 429 ? 'limited' : 'error')
   }
 
   const editor = (note: Note) => <form onSubmit={event => void save(event, note.id)} className="grid gap-3">
@@ -79,7 +87,7 @@ export default function ModerationPanel({ inChat = false }: { inChat?: boolean }
 
   const signOut = token && <button className={button} onClick={() => { writeToken(''); setToken(''); setLists(null) }}>Çıkış yap</button>
   return <div className="grid min-w-0 gap-2">
-      {inChat && <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-semibold">Yorum yönetimi</h3>{signOut}</div>}
+      {inChat && <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-semibold">Yönetim</h3>{signOut}</div>}
       {!inChat && signOut && <div className="flex justify-end">{signOut}</div>}
 
       {!token && <form onSubmit={signIn} className="glass grid gap-4 rounded-2xl p-5 sm:max-w-md">
@@ -90,10 +98,12 @@ export default function ModerationPanel({ inChat = false }: { inChat?: boolean }
         {state === 'denied' && <p role="alert" className="text-sm text-sub">Anahtar geçersiz.</p>}
       </form>}
 
+      {state === 'limited' && <p role="alert" className="mt-4 text-sm text-sub">Çok fazla hatalı deneme yapıldı. 10 dakika sonra tekrar dene.</p>}
       {state === 'error' && <p role="alert" className="mt-4 text-sm text-sub">Sunucuya ulaşılamadı ya da veritabanı ayarlı değil. Tekrar dene.</p>}
 
       {token && !lists && state === 'loading' && <p className="text-sm text-sub">Yükleniyor…</p>}
       {token && lists && <>
+        <VisitorLog token={token} inChat={inChat}/>
         <Section title="Onay bekleyenler" notes={lists.pending} busy={busy} editing={editing} editor={editor} inChat={inChat} empty="Bekleyen not yok." actions={note => <>
           <button className={`${button} !bg-ink !text-canvas`} disabled={busy === note.id} onClick={() => act(note.id, 'approve')}>Onayla</button>
           {editButton(note)}

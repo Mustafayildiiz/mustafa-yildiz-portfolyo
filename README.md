@@ -7,6 +7,7 @@ Sohbet arayüzlü kişisel portfolyo sitesi. Tasarım Figma'da (Figma Make kod k
 - **Sohbet:** Tarayıcıda çalışan, anahtar kelime eşleştirmeli hazır cevaplar. API anahtarı gerektirmez.
 - **Sayfalar:** Projeler, proje detayları, Deneyim, Hakkında, Yorum Bırak, İletişim. Yönlendirme `#/...` hash adresleriyle yapılır.
 - **Yorumlar:** Upstash Redis'te tutulur. Yeni not "onay bekliyor" durumunda kaydedilir ve `/yonetim` sayfasından onaylanınca yayınlanır.
+- **Ziyaretçiler:** Siteye girenler `/yonetim` sayfasında listelenir: zaman, yaklaşık konum (şehir/ülke), cihaz, tarayıcı, giriş sayfası ve geldiği site. IP adresi ziyaret kaydına yazılmaz; kayıtlar 30 gün tutulur. Botlar ve yönetime giriş yapılmış tarayıcı sayılmaz, 30 dakika içindeki tekrarlar tek ziyarettir. Konum yalnızca Vercel'de görünür.
 - **GitHub etkinliği:** Hakkında sayfasında ve GitHub önizlemesinde katkı takvimi, bu ayın commit dağılımı ve yeni depolar. Veri sunucuda GitHub GraphQL API'sinden çekilir, CDN'de bir saat önbelleğe alınır. `GITHUB_TOKEN` yoksa bölüm gizlenir.
 - **Tema ve dil:** Koyu/açık tema, TR/EN.
 
@@ -31,8 +32,8 @@ Tüm metinler `src/portfolio.ts` içinde: projeler, deneyim, biyografi, teknoloj
    GitHub etkinliği için `GITHUB_TOKEN` da ekle: GitHub'da fine-grained bir token, "Public repositories" erişimiyle, ek izin gerekmez.
 4. Yeniden dağıt (Redeploy). `main` dalına yapılan her push otomatik yayınlanır.
 
-## Yorum onayı
-`/yonetim` adresine gir, `ADMIN_TOKEN` değerini yaz. Bekleyen notları onaylayabilir ya da silebilir, yayındaki notları kaldırabilirsin. Aynı adresten 10 dakikada en fazla 5 not gönderilebilir.
+## Yönetim
+`/yonetim` adresine gir, `ADMIN_TOKEN` değerini yaz. Bekleyen notları onaylayabilir ya da silebilir, yayındaki notları kaldırabilirsin. Aynı adresten 10 dakikada en fazla 5 not gönderilebilir. Anahtar 10 dakikada 10 kez yanlış girilirse o adresten yönetim girişi, süre dolana kadar kapanır.
 
 ## Lisans
 MIT. Ayrıntılar `LICENSE` dosyasında. Fotoğraflar ve proje görselleri bu lisansın kapsamında değildir.
