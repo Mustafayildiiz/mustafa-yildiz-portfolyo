@@ -1,9 +1,9 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import { jobs, text } from '../portfolio'
-import type { Job, JobPhoto, Language, Teammate } from '../portfolio'
+import type { Job, Language, Photo, Teammate } from '../portfolio'
 
 /** The photos of one entry, opened at `index` in the viewer. */
-export type Gallery = { title: string; photos: readonly JobPhoto[]; index: number }
+export type Gallery = { title: string; photos: readonly Photo[]; index: number }
 type IconOf = (name: string) => ReactNode
 type OpenGallery = (gallery: Gallery) => void
 
@@ -77,6 +77,7 @@ export function ExperienceTimeline({ language, icon, onOpen }: { language: Langu
             <p className="mt-5 max-w-prose text-[15px] leading-relaxed text-sub">{text(language, job.summary)}</p>
             {job.highlights && <ul className="mt-3 max-w-prose list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-sub marker:text-quiet">{job.highlights.map(item => <li key={item[1]}>{text(language, item)}</li>)}</ul>}
             <div className="mt-5 flex flex-wrap gap-2">{job.stack.map(item => <span key={item} className="rounded-full border border-line bg-tint px-2.5 py-1 font-mono text-xs text-sub">{item}</span>)}</div>
+            {job.post && <a href={job.post} target="_blank" rel="noreferrer" className="tactile mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-tint px-3.5 text-sm font-medium hover:bg-hover">{icon('linkedin')}{t('LinkedIn gönderisi', 'LinkedIn post')}{icon('external')}</a>}
             {job.team && <div className="mt-6 border-t border-line pt-5">
               <h4 className="mb-3 text-sm font-semibold">{t('Takım arkadaşlarım', 'My teammates')}</h4>
               <TeamList team={job.team} language={language} icon={icon}/>
@@ -106,15 +107,16 @@ export function PhotoViewer({ gallery, language, icon, onChange, onClose }: { ga
       <div className="flex items-center">
         {photos.length > 1 && <>
           <span className="mr-2 font-mono text-sm text-quiet tabular-nums">{index + 1}/{photos.length}</span>
-          <button type="button" className={button} aria-label={t('Önceki fotoğraf', 'Previous photo')} onClick={() => move(-1)}>{icon('left')}</button>
-          <button type="button" className={button} aria-label={t('Sonraki fotoğraf', 'Next photo')} onClick={() => move(1)}>{icon('right')}</button>
+          <button type="button" className={button} aria-label={t('Önceki görsel', 'Previous image')} onClick={() => move(-1)}>{icon('left')}</button>
+          <button type="button" className={button} aria-label={t('Sonraki görsel', 'Next image')} onClick={() => move(1)}>{icon('right')}</button>
         </>}
         <button autoFocus type="button" className={button} aria-label={t('Kapat', 'Close')} onClick={onClose}>{icon('close')}</button>
       </div>
     </div>
     <figure className="min-h-0 p-3 sm:p-4">
-      <img key={photo.src} src={photo.src} alt={text(language, photo.alt)} width={photo.width} height={photo.height} className="mx-auto h-auto max-h-[calc(85dvh-130px)] w-auto max-w-full rounded-xl object-contain"/>
-      <figcaption aria-live="polite" className="mt-3 text-center text-sm text-sub">{text(language, photo.alt)}</figcaption>
+      <img key={photo.src} src={photo.src} alt={text(language, photo.alt)} width={photo.width} height={photo.height} className={`mx-auto h-auto ${photos.length > 1 ? 'max-h-[calc(85dvh-212px)]' : 'max-h-[calc(85dvh-130px)]'} w-auto max-w-full rounded-xl object-contain ${photo.bright ? 'shot-bright' : ''}`}/>
+      <figcaption aria-live="polite" className="mt-3 text-center text-sm text-sub">{photo.label ? `${text(language, photo.label)}: ` : ''}{text(language, photo.alt)}</figcaption>
     </figure>
+    {photos.length > 1 && <ul className="flex shrink-0 gap-2 overflow-x-auto px-3 pb-3 sm:justify-center sm:px-4">{photos.map((item, i) => <li key={item.src} className="shrink-0"><button type="button" aria-current={i === index} aria-label={text(language, item.alt)} onClick={() => onChange({ ...gallery, index: i })} className={`block h-14 overflow-hidden rounded-lg border-2 ${i === index ? 'border-current' : 'border-transparent opacity-60 hover:opacity-100'}`} style={{ aspectRatio: Math.max(.62, Math.min(1.7, item.width / item.height)) }}><img src={item.src} alt="" loading="lazy" decoding="async" className={`size-full object-cover object-top ${item.bright ? 'shot-bright' : ''}`}/></button></li>)}</ul>}
   </div>
 }

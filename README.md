@@ -6,6 +6,7 @@ Sohbet arayüzlü kişisel portfolyo sitesi. Tasarım Figma'da (Figma Make kod k
 
 - **Sohbet:** Tarayıcıda çalışan, anahtar kelime eşleştirmeli hazır cevaplar. API anahtarı gerektirmez.
 - **Sayfalar:** Projeler, proje detayları, Deneyim, Hakkında, Yorum Bırak, İletişim. Yönlendirme `#/...` hash adresleriyle yapılır.
+- **Projeler:** Aktif, planlanan ve arşiv olarak ayrılır. Her proje sayfasında "nasıl çalışır" anlatımı ve kutulu iş akış diyagramı, uygun olanlarda açık ve koyu temaya göre değişen arayüz galerisi vardır. Bunlar sayfadaki kartlara basınca kendi penceresinde açılır. Fissio, Yankı, Sezgen, İNÜ-SKOP, NotchGlow, BEP-Köprü ve Mühürdar'ın, uygulamanın kendi renk ve düzeniyle çizilmiş, denenebilen birer örneği vardır; sohbetteki "Önizle" düğmesi de bunları açar (`src/demos/`, renkler `src/demos/looks.ts`).
 - **Yorumlar:** Upstash Redis'te tutulur. Yeni not "onay bekliyor" durumunda kaydedilir ve `/yonetim` sayfasından onaylanınca yayınlanır.
 - **Ziyaretçiler:** Siteye girenler `/yonetim` sayfasında listelenir: zaman, yaklaşık konum (şehir/ülke), cihaz, tarayıcı, giriş sayfası ve geldiği site. IP adresi ziyaret kaydına yazılmaz; kayıtlar 30 gün tutulur. Botlar ve yönetime giriş yapılmış tarayıcı sayılmaz, 30 dakika içindeki tekrarlar tek ziyarettir. Konum yalnızca Vercel'de görünür.
 - **GitHub etkinliği:** Hakkında sayfasında ve GitHub önizlemesinde katkı takvimi, bu ayın commit dağılımı ve yeni depolar. Veri sunucuda GitHub GraphQL API'sinden çekilir, CDN'de bir saat önbelleğe alınır. `GITHUB_TOKEN` yoksa bölüm gizlenir.

@@ -1,5 +1,5 @@
 import { bio, jobs, projects, social, techStack, text } from './portfolio'
-import type { Job, Language, Project, SlashCommand, Social } from './portfolio'
+import type { Job, Language, Project, ProjectState, SlashCommand, Social } from './portfolio'
 
 export type GuestDraft = { name?: string; message?: string }
 export type MailDraft = { name: string; email: string; subject: string; message: string }
@@ -18,7 +18,7 @@ type Intent =
   | { kind: 'project_detail'; items: Project[] }
   | { kind: 'job_detail'; items: Job[] }
   | { kind: 'tech_usage'; techs: string[]; category: TechCategory | null; projects: Project[]; jobs: Job[]; listed: boolean }
-  | { kind: 'projects'; filter: 'all' | 'active' | 'archive' }
+  | { kind: 'projects'; filter: 'all' | ProjectState }
   | { kind: 'experience'; resume: boolean }
   | { kind: 'education' }
   | { kind: 'strengths' }
@@ -89,7 +89,7 @@ for (const name of [...techStack.flatMap(group => group.items), ...projects.flat
   if (!techNames.has(key)) techNames.set(key, name)
 }
 for (const skip of ['kalite guvence', 'smoke test', 'service desk', 'veri isleme', 'sinyal isleme', 'organizasyon', 'ekip calismasi', 'makine ogrenmesi', 'bilgisayarli goru', 'devops']) techNames.delete(skip)
-techNames.set('golang', 'Go'); techNames.set('yolo', 'YOLO'); techNames.set('spring', 'Spring Boot'); techNames.set('postgres', 'PostgreSQL'); techNames.set('win32', 'Win32 / WinRT')
+techNames.set('next js', 'Next.js'); techNames.set('nextjs', 'Next.js'); techNames.set('golang', 'Go'); techNames.set('yolo', 'YOLO'); techNames.set('spring', 'Spring Boot'); techNames.set('postgres', 'PostgreSQL'); techNames.set('win32', 'Win32 / WinRT')
 /** Well-known technologies he does not list, so the answer can say so instead of guessing. */
 const otherTech = new Map<string, string>([
   ['react', 'React'], ['reactjs', 'React'], ['vue', 'Vue'], ['vuejs', 'Vue'], ['angular', 'Angular'], ['svelte', 'Svelte'],
@@ -111,6 +111,7 @@ const categories: Record<TechCategory, { roots: readonly [string, string]; uses:
 export const skillsNamed = (names: readonly string[]) => techStack.flatMap(group => group.skills).filter(skill => names.includes(skill.name))
 
 const jobKeys = new Map<Job, readonly string[]>(jobs.map(job => [job, job.keys ?? []]))
+const sharedJobKeys = new Set(jobs.flatMap(job => job.keys ?? []).filter((key, i, all) => all.indexOf(key) !== i))
 
 const shortSuffix = /^(?:u|i|a|e|un|in|im|um|lar|ler)(?:um|im|i|u|in|un|iniz|imiz|den|dan|de|da|e|a|le|la)?$/
 const matchesStem = (token: string, root: string) => token === root || (token.startsWith(root) &&
@@ -179,7 +180,7 @@ export function parseChat(prompt: string, fallback: Language, command?: Exclude<
 
   // Named things first: projects, platforms, jobs and technologies.
   const projectKeys = (item: Project) => [item.name, item.slug, ...(item.aliases ?? [])].flatMap(key => normalizePrompt(key).match(/[\p{L}\p{N}]+/gu) ?? [])
-  const namedProjects = projects.filter(item => projectKeys(item).some(key => key.length > 2 && tokens.includes(key) && entityTokens.add(key)))
+  const namedProjects = projects.filter(item => projectKeys(item).some(key => key.length > 2 && tokens.includes(key) && entityTokens.add(key)) || item.keys?.some(key => phrase(key, 'tr')))
   for (const item of projects) if (!namedProjects.includes(item)) {
     const hit = kept.find(word => projectKeys(item).some(key => key.length >= 5 && near(word.token, key, 'en')))
     if (hit) { namedProjects.push(item); entityTokens.add(hit.token) }
@@ -190,7 +191,10 @@ export function parseChat(prompt: string, fallback: Language, command?: Exclude<
     if (hit) entityTokens.add(hit.token)
     return Boolean(hit)
   })
-  const namedJobs = jobs.filter(job => (jobKeys.get(job) ?? []).some(key => key.includes(' ') ? phrase(key, 'tr') : tokens.some(token => token === key || (key.length >= 5 && matchesStem(token, key)))))
+  const jobHits = jobs.map(job => ({ job, keys: (jobKeys.get(job) ?? []).filter(key => key.includes(' ') ? phrase(key, 'tr') : tokens.some(token => token === key || (key.length >= 5 && matchesStem(token, key)))) }))
+  // “TUA hackathon” means TUA: a key of its own beats the keys several entries share.
+  const ownJobs = jobHits.filter(({ keys }) => keys.some(key => !sharedJobKeys.has(key)))
+  const namedJobs = (ownJobs.length ? ownJobs : jobHits.filter(({ keys }) => keys.length)).map(({ job }) => job)
   namedProjects.forEach(item => credit('project_detail', item.slug, item.name, 6))
   namedPlatforms.forEach(item => credit('contact_social', normalizePrompt(item.name), item.name, 6))
   namedJobs.forEach(job => credit('job_detail', job.company, job.company, 6))
@@ -272,7 +276,10 @@ export function parseChat(prompt: string, fallback: Language, command?: Exclude<
   const only = (kind: Kind, list: string[]) => scored[kind].size > 0 && roots(kind).every(root => list.includes(root))
   const has = (kind: Kind, list: string[]) => roots(kind).some(root => list.includes(root))
   const active = has('projects', ['aktif', 'active'])
-  const archived = has('projects', ['arsiv', 'planlan', 'archive', 'archived', 'planned'])
+  const planned = has('projects', ['planlan', 'planned'])
+  const archived = has('projects', ['arsiv', 'archive', 'archived'])
+  /** Set when exactly one kind of project was asked for. */
+  const states = ([[active, 'active'], [planned, 'planned'], [archived, 'archived']] as const).flatMap(([asked, state]) => asked ? [state] : [])
   const addressOnly = ['adres', 'address'].some(root => tokens.some(token => matchesStem(token, root))) &&
     (scored.mail.size > 0 || scored.contact_social.size > 0) && !has('not_shared', ['ev adresi', 'home address', 'adres bilgisi'])
   if (addressOnly) {
@@ -283,11 +290,11 @@ export function parseChat(prompt: string, fallback: Language, command?: Exclude<
   const collab = has('mail', ['is birligi', 'isbirligi', 'proje is birligi', 'calisalim', 'collaborate', 'collaboration', 'collab'])
   const intro = has('mail', ['tanisma', 'introduction'])
   const generic = ['project', 'projects', 'proje', 'repo', 'kod', 'work', 'uygulama', 'app', 'apps', 'yapti', 'yaptigi', 'made', 'built', 'build', 'gelistir']
-  if (collab && !active && !archived && only('projects', generic)) scored.projects.clear()
+  if (collab && !states.length && only('projects', generic)) scored.projects.clear()
   if (scored.mail.size && only('experience', ['calis'])) scored.experience.clear()
   // A question about a specific technology answers the project/stack question itself.
   if (scored.tech_usage.size) {
-    if (!active && !archived && only('projects', generic)) scored.projects.clear()
+    if (!states.length && only('projects', generic)) scored.projects.clear()
     if (only('about_stack', [...stackTr, ...stackEn, 'dil', 'languages'])) scored.about_stack.clear()
     if (only('experience', ['deneyim', 'tecrube', 'experience', 'calis', 'worked'])) scored.experience.clear()
   }
@@ -312,7 +319,7 @@ export function parseChat(prompt: string, fallback: Language, command?: Exclude<
   }
   const separate = tokens.some(token => ['and', 've', 'ayrica', 'also', 'plus'].includes(token)) || /[,;]/.test(query)
   if (namedProjects.length && !separate) {
-    if (!active && !archived && only('projects', generic)) scored.projects.clear()
+    if (!states.length && only('projects', generic)) scored.projects.clear()
     if (only('about_stack', ['hakkin', 'teknoloji', 'yigin', ...stackEn])) scored.about_stack.clear()
     if (only('experience', ['calis', 'worked'])) scored.experience.clear()
   }
@@ -331,7 +338,7 @@ export function parseChat(prompt: string, fallback: Language, command?: Exclude<
     { kind: 'project_detail', items: namedProjects },
     { kind: 'job_detail', items: namedJobs },
     { kind: 'tech_usage', techs, category, projects: projects.filter(item => (category ? categories[category].uses(item) : false) || usesTech(item.stack) || skillsNamed(techs).some(skill => skill.projects?.includes(item.slug))), jobs: jobs.filter(entry => usesTech(entry.stack)), listed },
-    { kind: 'projects', filter: active === archived ? 'all' : active ? 'active' : 'archive' },
+    { kind: 'projects', filter: states.length === 1 ? states[0] : 'all' },
     { kind: 'experience', resume: has('experience', ['cv', 'resume', 'ozgecmis']) },
     { kind: 'education' },
     { kind: 'strengths' },
@@ -367,7 +374,7 @@ export function downloadResume(language: Language) {
     language === 'tr' ? 'DENEYİM' : 'EXPERIENCE',
     ...jobs.flatMap(job => [`${job.company} — ${text(language, job.role)} (${text(language, job.period)})${job.award ? ` · ${text(language, job.award)}` : ''}`, text(language, job.summary), ...(job.highlights ?? []).map(item => `- ${text(language, item)}`), '']),
     language === 'tr' ? 'SEÇİLİ PROJELER' : 'SELECTED PROJECTS',
-    ...projects.filter(project => project.active).map(project => `${project.name} — ${text(language, project.caption)}${project.repo ? ` (${project.repo})` : ''}`), '',
+    ...projects.filter(project => project.state === 'active').map(project => `${project.name} — ${text(language, project.caption)}${project.repo ? ` (${project.repo})` : ''}`), '',
     language === 'tr' ? 'BAĞLANTILAR' : 'LINKS',
     ...social.map(item => `${item.name}: ${item.url}`),
   ].join('\n')

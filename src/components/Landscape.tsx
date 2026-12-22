@@ -1,10 +1,52 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { landscapes, landscapeSeconds } from '../portfolio'
 
 const pointerQuery = '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
 const photoClass = 'absolute inset-0 block h-full w-full object-cover object-[center_28%] [&[hidden]]:hidden'
+const reducedMotion = '(prefers-reduced-motion: reduce)'
 const clamp = (value: number) => Math.max(-1, Math.min(1, value))
 
-export default function Landscape({ ambient = false }: { ambient?: boolean }) {
+/** Cross-fades through its scenes; the outgoing photo stays opaque underneath so the canvas never flashes through. */
+function SceneStack({ scenes, active, step, priority }: { scenes: readonly string[]; active: boolean; step: number; priority?: boolean }) {
+  const handledStep = useRef(step)
+  const [{ current, previous }, setScene] = useState<{ current: number; previous: number | null }>({ current: 0, previous: null })
+  useEffect(() => {
+    if (!active || scenes.length < 2) { handledStep.current = step; return }
+    const motion = matchMedia(reducedMotion)
+    let timer = 0, cancelled = false
+    // `manual`: the visitor asked for it, so it also runs when automatic rotation is off.
+    async function advance(manual = false) {
+      // Swap only once the next photo is decoded; skip any that fail to load.
+      for (let offset = 1; offset < scenes.length; offset++) {
+        const next = (current + offset) % scenes.length
+        const image = new Image()
+        image.src = scenes[next]
+        const ready = await image.decode().then(() => true, () => false)
+        if (cancelled || (!manual && (document.hidden || motion.matches))) return
+        if (ready) { handledStep.current = step; setScene({ current: next, previous: current }); return }
+      }
+      handledStep.current = step
+      schedule()
+    }
+    function schedule() {
+      window.clearTimeout(timer)
+      if (!document.hidden && !motion.matches) timer = window.setTimeout(() => void advance(), landscapeSeconds * 1000)
+    }
+    if (handledStep.current !== step) void advance(true)
+    else schedule()
+    document.addEventListener('visibilitychange', schedule)
+    motion.addEventListener('change', schedule)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', schedule)
+      motion.removeEventListener('change', schedule)
+    }
+  }, [active, scenes, current, step])
+  return <>{scenes.map((src, index) => (index === current || index === previous) && <img key={src} src={src} alt="" decoding="async" draggable={false} fetchPriority={priority && index === 0 ? 'high' : undefined} className={`${photoClass} ${index === current ? `z-1 ${previous === null ? '' : 'landscape-scene'}` : ''}`} onError={event => { event.currentTarget.hidden = true }}/>)}</>
+}
+
+export default function Landscape({ ambient = false, theme, step }: { ambient?: boolean; theme: 'dark' | 'light'; step: number }) {
   const photo = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const layer = photo.current
@@ -67,8 +109,8 @@ export default function Landscape({ ambient = false }: { ambient?: boolean }) {
   return <div aria-hidden="true" data-landscape data-ambient={ambient} className="landscape-layer pointer-events-none fixed inset-0 z-0 overflow-hidden bg-canvas">
     <div className="landscape-mask absolute inset-0">
       <div ref={photo} className="landscape-motion absolute -inset-[36px] h-[calc(100%+72px)] w-[calc(100%+72px)]">
-        <img src="/portfolio/golden-twilight.webp" alt="" decoding="async" draggable={false} fetchPriority="high" className={photoClass} onError={event => { event.currentTarget.hidden = true }}/>
-        <img src="/portfolio/alpine-day.webp" alt="" decoding="async" draggable={false} className={`landscape-day ${photoClass}`} onError={event => { event.currentTarget.hidden = true }}/>
+        <div className="absolute inset-0 isolate"><SceneStack scenes={landscapes.dark} active={theme === 'dark'} step={step} priority/></div>
+        <div className="landscape-day absolute inset-0 isolate"><SceneStack scenes={landscapes.light} active={theme === 'light'} step={step}/></div>
       </div>
     </div>
   </div>

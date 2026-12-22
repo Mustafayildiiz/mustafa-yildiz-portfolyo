@@ -3,7 +3,8 @@
  * match — or 'none' — and optionally the detected language and the kinds that must also appear.
  * Run with: npx jiti tests/chat.test.ts
  */
-export type Case = { q: string; first: string; lang?: 'tr' | 'en'; also?: string[]; not?: string[] }
+/** `items`: names of the projects or jobs the first match must show, in order. `filter`: which projects are listed. */
+export type Case = { q: string; first: string; lang?: 'tr' | 'en'; also?: string[]; not?: string[]; items?: string[]; filter?: string }
 
 export const cases: Case[] = [
   // Greetings and small talk
@@ -31,7 +32,12 @@ export const cases: Case[] = [
   { q: 'What are his projects?', first: 'projects', lang: 'en' },
   { q: 'What does he build?', first: 'projects', lang: 'en' },
   { q: 'Aktif projeleri', first: 'projects', lang: 'tr' },
-  { q: 'planlanan projeler', first: 'projects', lang: 'tr' },
+  { q: 'planlanan projeler', first: 'projects', lang: 'tr', filter: 'planned' },
+  { q: 'planned projects', first: 'projects', lang: 'en', filter: 'planned' },
+  { q: 'arşivdeki projeler', first: 'projects', lang: 'tr', filter: 'archived' },
+  { q: 'Arşiv', first: 'projects', lang: 'tr', filter: 'archived' },
+  { q: 'archived projects', first: 'projects', lang: 'en', filter: 'archived' },
+  { q: 'aktif ve planlanan projeler', first: 'projects', lang: 'tr', filter: 'all' },
   { q: 'show me his work', first: 'projects', lang: 'en' },
   { q: 'En iyi projesi hangisi?', first: 'projects', lang: 'tr' },
   { q: "What's his best project?", first: 'projects', lang: 'en' },
@@ -54,6 +60,16 @@ export const cases: Case[] = [
   { q: 'Sezgn hakkında', first: 'project_detail', lang: 'tr' },
   { q: 'Mühürdar ne zaman çıkacak', first: 'project_detail', lang: 'tr' },
   { q: 'serverhelm', first: 'project_detail' },
+  { q: 'OKUR nedir?', first: 'project_detail', lang: 'tr', items: ['OKUR'] },
+  { q: 'OKUR projesi', first: 'project_detail', lang: 'tr', items: ['OKUR'] },
+  { q: 'TakvimApp hakkında bilgi ver.', first: 'project_detail', lang: 'tr', items: ['TakvimApp'] },
+  { q: 'takvim uygulaması', first: 'project_detail', lang: 'tr', items: ['TakvimApp'] },
+  { q: 'Tell me about BEP-Köprü.', first: 'project_detail', lang: 'en', items: ['BEP-Köprü'] },
+  { q: 'bep köprü nasıl çalışıyor', first: 'project_detail', lang: 'tr', items: ['BEP-Köprü'] },
+  // “OKUR” is close to words about school
+  { q: 'hangi okulda okuyor', first: 'education', lang: 'tr', not: ['project_detail'] },
+  { q: 'okul', first: 'education', not: ['project_detail'] },
+  { q: 'Next.js biliyor mu?', first: 'tech_usage', lang: 'tr', items: ['BEP-Köprü'] },
 
   // Tech usage
   { q: 'Flutter projeleri', first: 'tech_usage', lang: 'tr' },
@@ -95,7 +111,11 @@ export const cases: Case[] = [
   { q: "KPMG'de ne yaptı?", first: 'job_detail', lang: 'tr' },
   { q: 'What did he do at KPMG?', first: 'job_detail', lang: 'en' },
   { q: 'TUA Astro Hackathon', first: 'job_detail' },
-  { q: 'TUA hackathonunda ne yaptı?', first: 'job_detail', lang: 'tr' },
+  { q: 'TUA hackathonunda ne yaptı?', first: 'job_detail', lang: 'tr', items: ['TUA Astro Hackathon'] },
+  { q: 'BİLTAG Hackathon', first: 'job_detail', items: ['BİLTAG Hackathon'] },
+  { q: 'BİLTAG’da ne yaptı?', first: 'job_detail', lang: 'tr', items: ['BİLTAG Hackathon'] },
+  { q: 'ödül aldı mı', first: 'job_detail', lang: 'tr', items: ['BİLTAG Hackathon', 'İNÜFEST'] },
+  { q: 'İNÜFEST ödülü', first: 'job_detail', lang: 'tr', items: ['İNÜFEST'] },
   { q: 'What did he do at the TUA hackathon?', first: 'job_detail', lang: 'en' },
   { q: "İNÜFEST'te kaçıncı oldu?", first: 'job_detail', lang: 'tr', not: ['project_detail'] },
   { q: 'Hangi yarışmalara katıldı?', first: 'job_detail', lang: 'tr' },
@@ -106,7 +126,7 @@ export const cases: Case[] = [
   { q: 'Who are his teammates?', first: 'job_detail', lang: 'en' },
   { q: 'sertifikası var mı', first: 'job_detail', lang: 'tr' },
   { q: 'TrOCR', first: 'tech_usage' },
-  { q: 'hackathon', first: 'job_detail' },
+  { q: 'hackathon', first: 'job_detail', items: ['BİLTAG Hackathon', 'TUA Astro Hackathon'] },
   { q: 'İNÜ-SKOP ekibinde rolü ne', first: 'project_detail', lang: 'tr', not: ['job_detail'] },
 
   // Education

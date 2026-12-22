@@ -5,8 +5,8 @@ import Image from 'next/image'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { assistant, bio, contactEmail as email, jobs, noteMoods, pages, projectPath, projects, slashCommands, social, suggestions, techStack, text } from './portfolio'
-import type { Job, Language, Project, SlashCommand, Social } from './portfolio'
+import { assistant, bio, contactEmail as email, jobs, noteMoods, pages, projectPath, projects, projectStates, slashCommands, social, stateLabel, suggestions, techStack, text } from './portfolio'
+import type { Job, Language, Project, ProjectState, SlashCommand, Social } from './portfolio'
 import Landscape from './components/Landscape'
 import Preview from './components/ProjectPreview'
 import { GithubChatCard, RepoCommits } from './components/GithubActivity'
@@ -17,6 +17,8 @@ import { linksFromForm, publicLinks, type NoteLinks, type VisitorNote } from './
 import { OWNER_KEY, VISIT_KEY } from './visitTypes'
 import { AwardBadge, ExperienceTimeline, JobPhotos, PhotoViewer, TeamList } from './components/Experience'
 import type { Gallery } from './components/Experience'
+import { FlowDiagram, projectScreens } from './components/ProjectDetails'
+import { SystemDiagram } from './components/SystemDiagram'
 import { AboutBento } from './components/PortfolioSections'
 import { ContactPage } from './components/Contact'
 import { SkillLinks } from './components/Skills'
@@ -26,6 +28,8 @@ import type { ChatMatch, ChatResult, MailDraft } from './chatActions'
 
 // Loaded only when someone types the hidden /yonetim command.
 const ModerationPanel = dynamic(() => import('./components/ModerationPanel'), { ssr: false })
+// Only a few project pages have one.
+const ProjectDemo = dynamic(() => import('./components/ProjectDemos'), { ssr: false, loading: () => <div className="min-h-80"/> })
 
 const paths: Record<string, ReactNode> = {
   chat: <><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 11.5h7"/></>,
@@ -56,6 +60,7 @@ const paths: Record<string, ReactNode> = {
   moon: <path d="M19.8 14.3A8.3 8.3 0 0 1 9.7 4.2a8.2 8.2 0 1 0 10.1 10.1Z"/>,
   dots: <><circle cx="5" cy="12" r=".65"/><circle cx="12" cy="12" r=".65"/><circle cx="19" cy="12" r=".65"/></>,
   plus: <path d="M12 5v14M5 12h14"/>,
+  image: <><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-4.5 3 2.5 4-4 4.5 4.5"/></>,
   mic: <><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 10v2a6.5 6.5 0 0 0 13 0v-2M12 18.5V22"/></>,
   settings: <><path d="m9.5 4-.7 2.1-2 .9-2-.8L3 9l1.6 1.4v2.4L3 14.2l1.8 2.9 2-.8 2 .9.7 2.3h3.6l.7-2.3 2-.9 2 .8 1.8-2.9-1.6-1.4v-2.4L19.6 9l-1.8-2.8-2 .8-2-.9-.7-2.1H9.5Z"/><circle cx="11.3" cy="11.7" r="2.6"/></>,
   globe: <><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.5" ry="8"/><path d="M4 12h16"/></>,
@@ -97,8 +102,9 @@ function Avatar({ className = '' }: { className?: string }) {
   </span>
 }
 
-function Dot({ active = true }: { active?: boolean }) {
-  return <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${active ? 'bg-[#22c55e]' : 'bg-[#6e6e6e]'}`}/>
+const dotColor: Record<ProjectState, string> = { active: 'bg-[#22c55e]', planned: 'bg-[#d9a53a]', archived: 'bg-[#8a8a8a]' }
+function Dot({ state }: { state: ProjectState }) {
+  return <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${dotColor[state]}`}/>
 }
 
 function Keys({ children }: { children: ReactNode }) {
@@ -140,9 +146,9 @@ function ProjectCard({ project, language, compact, go, onPreview }: { project: P
       <div className="relative flex min-w-0 flex-wrap items-center gap-2.5">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-tint"><Icon name={project.icon} size={18}/></span>
         <div className="min-w-0 flex-1"><h3 className="font-semibold">{project.name}</h3><p className="text-sm text-sub">{text(language, project.kind)}</p></div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-tint px-2 py-1 text-xs text-sub"><Dot active={project.active}/>{text(language, project.active ? ['Aktif', 'Active'] : ['Planlanıyor', 'Planned'])}</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-tint px-2 py-1 text-xs text-sub"><Dot state={project.state}/>{text(language, stateLabel(project.state))}</span>
       </div>
-      {detail && project.image && <div className="relative w-full max-w-[460px]"><Preview project={project}/></div>}
+      {detail && project.image && <div className="relative w-full max-w-[460px]"><Preview project={project} language={language}/></div>}
       <p className="relative text-sm leading-relaxed text-sub">{text(language, detail ? project.overview : project.caption)}</p>
       <Tags items={project.stack}/>
       {detail && project.repo && <RepoCommits repo={project.repo} language={language}/>}
@@ -154,9 +160,9 @@ function ProjectCard({ project, language, compact, go, onPreview }: { project: P
   }
   const previewLabel = language === 'tr' ? 'Önizle' : 'Preview'
   return <article {...glassTilt} className="glass tilt-card group relative flex h-full min-w-0 flex-col gap-3 rounded-2xl p-2.5 text-left [contain:layout_paint]">
-    <Preview project={project}/>
+    <Preview project={project} language={language}/>
     <div className="px-2 pt-0.5">
-      <div className="flex items-center gap-2 text-sm text-sub"><Dot active={project.active}/>{text(language, project.kind)}</div>
+      <div className="flex items-center gap-2 text-sm text-sub"><Dot state={project.state}/><span className="sr-only">{text(language, stateLabel(project.state))}: </span>{text(language, project.kind)}</div>
       <h3 className="mt-1 text-xl font-semibold tracking-tight"><a href={routeHref(projectPath(project))} onClick={event => follow(event, projectPath(project), go)} className="rounded-sm after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-3">{project.name}</a></h3>
       <p className="mt-1.5 pb-2 text-sm leading-relaxed text-sub">{text(language, project.caption)}</p>
     </div>
@@ -166,15 +172,14 @@ function ProjectCard({ project, language, compact, go, onPreview }: { project: P
 
 function ProjectGallery({ language, go, onPreview }: { language: Language; go: (id: string) => void; onPreview: (item: Project) => void }) {
   const [filter, setFilter] = useState(0)
-  const labels = [['Tümü', 'All'], ['Aktif', 'Active'], ['Planlanan', 'Planned']] as const
-  const formattedLabel = (i: number) => text(language, labels[i])
-  const items = projects.filter(item => filter === 0 || item.active === (filter === 1))
+  const filters = [{ id: null, label: ['Tümü', 'All'] }, ...projectStates] as const
+  const items = projects.filter(item => filter === 0 || item.state === filters[filter].id)
   return <>
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div role="group" aria-label={language === 'tr' ? 'Projeleri filtrele' : 'Filter projects'} className="glass grid w-full max-w-76 grid-cols-3 rounded-2xl p-1">
-        <div className="relative col-span-3 grid grid-cols-3">
-          <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1/3 rounded-xl border border-line bg-hover shadow-sm transition-transform duration-[300ms] ease-glide" style={{ transform: `translateX(${filter * 100}%)` }}/>
-          {labels.map((_, index) => <button type="button" key={index} aria-pressed={filter === index} onClick={() => setFilter(index)} className={`tactile relative min-h-11 rounded-xl px-2 text-sm font-semibold ${filter === index ? 'text-ink' : 'text-sub hover:text-ink'}`}>{formattedLabel(index)}</button>)}
+      <div role="group" aria-label={language === 'tr' ? 'Projeleri filtrele' : 'Filter projects'} className="glass w-full max-w-100 rounded-2xl p-1">
+        <div className="relative grid grid-cols-4">
+          <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1/4 rounded-xl border border-line bg-hover shadow-sm transition-transform duration-[300ms] ease-glide" style={{ transform: `translateX(${filter * 100}%)` }}/>
+          {filters.map((item, index) => <button type="button" key={index} aria-pressed={filter === index} onClick={() => setFilter(index)} className={`tactile relative min-h-11 rounded-xl px-1 text-sm font-semibold ${filter === index ? 'text-ink' : 'text-sub hover:text-ink'}`}>{text(language, item.label)}</button>)}
         </div>
       </div>
       <p aria-live="polite" className="text-sm text-quiet">{language === 'tr' ? `${items.length} proje` : `${items.length} projects`}</p>
@@ -199,7 +204,7 @@ function follow(event: MouseEvent<HTMLAnchorElement>, id: string, go: (id: strin
   go(id)
 }
 
-function Modal({ children, onClose, label, className = '', drawer = false, windowed = false, open = true }: { children: ReactNode; onClose: () => void; label: string; className?: string; drawer?: boolean; windowed?: boolean; open?: boolean }) {
+function Modal({ children, onClose, label, className = '', drawer = false, windowed = false, large = false, solid = large, open = true }: { children: ReactNode; onClose: () => void; label: string; className?: string; drawer?: boolean; windowed?: boolean; large?: boolean; solid?: boolean; open?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (!open) return
@@ -208,8 +213,59 @@ function Modal({ children, onClose, label, className = '', drawer = false, windo
     dialog?.showModal()
     return () => { dialog?.close(); if (previous?.isConnected && !previous.closest('[inert]')) previous.focus({ preventScroll: true }); else document.querySelector<HTMLElement>('#portfolio-content')?.focus({ preventScroll: true }) }
   }, [open])
-  return <dialog ref={ref} aria-label={label} onCancel={event => { event.preventDefault(); onClose() }} onClick={event => { if (event.target === event.currentTarget) onClose() }}
-    className={`${drawer ? 'mobile-nav-dialog fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(82vw,300px)] max-w-none overflow-visible bg-transparent lg:hidden' : `fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] overflow-visible bg-transparent ${windowed ? 'max-w-[700px]' : 'max-w-140'}`} text-ink backdrop:bg-black/50 ${!drawer ? 'backdrop:backdrop-blur-sm' : ''} ${className}`}><div className={drawer ? 'h-full' : windowed ? 'glass flex max-h-[85dvh] animate-[browser-in_340ms_var(--ease-glide)] flex-col overflow-hidden rounded-3xl shadow-[0_24px_100px_#0007] [--glass:var(--panel-glass)]' : 'glass animate-enter max-h-[85dvh] overflow-auto rounded-2xl'}>{children}</div></dialog>
+  // Selecting text and letting go over the backdrop is not a click on the backdrop.
+  const pressed = useRef(false)
+  return <dialog ref={ref} aria-label={label} onCancel={event => { event.preventDefault(); onClose() }} onPointerDown={event => { pressed.current = event.target === event.currentTarget }} onClick={event => { if (event.target === event.currentTarget && pressed.current) onClose() }}
+    className={`${drawer ? 'mobile-nav-dialog fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(82vw,300px)] max-w-none overflow-visible bg-transparent lg:hidden' : `fixed inset-0 m-auto overflow-visible bg-transparent ${large ? 'max-h-dvh w-full max-w-[1080px] sm:max-h-[90dvh] sm:w-[calc(100%-2rem)]' : `max-h-[85dvh] w-[calc(100%-2rem)] ${windowed ? 'max-w-[700px]' : 'max-w-140'}`}`} text-ink backdrop:bg-black/50 ${!drawer ? 'backdrop:backdrop-blur-sm' : ''} ${className}`}><div className={drawer ? 'h-full' : windowed || large ? `glass flex ${large ? 'h-dvh rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-3xl' : 'max-h-[85dvh] rounded-3xl'} animate-[browser-in_340ms_var(--ease-glide)] flex-col overflow-hidden shadow-[0_24px_100px_#0007] ${solid ? '[--glass:var(--color-canvas)]' : '[--glass:var(--panel-glass)]'}` : 'glass animate-enter max-h-[85dvh] overflow-auto rounded-2xl'}>{children}</div></dialog>
+}
+
+function WindowHead({ name, note, language, onClose }: { name: string; note: string; language: Language; onClose: () => void }) {
+  return <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line py-3 pr-2 pl-4 sm:pl-6"><div className="min-w-0 py-1"><h2 className="text-lg font-semibold tracking-tight">{name}</h2><p className="mt-0.5 text-sm text-sub">{note}</p></div><button autoFocus className={iconButton} type="button" aria-label={text(language, ['Pencereyi kapat', 'Close window'])} onClick={onClose}><Icon name="close"/></button></div>
+}
+
+/** The demo of a project, opened from its page or from a preview button. */
+function DemoWindow({ project, language, light, open = true, onClose, children }: { project: Project; language: Language; light: boolean; open?: boolean; onClose: () => void; children?: ReactNode }) {
+  if (!project.demo) return null
+  const label = text(language, ['kendin dene', 'try it'])
+  return <Modal large open={open} label={`${project.name}: ${label}`} onClose={onClose}>
+    <WindowHead name={`${project.name}: ${label}`} note={text(language, ['Ana fikri gösteren küçük bir örnek. Uygulamanın kendisi değil, veriler uydurma.', 'A small example of the main idea. Not the app itself, and the data is made up.'])} language={language} onClose={onClose}/>
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain sm:p-4"><ProjectDemo id={project.demo.id} language={language} light={light} icon={name => <Icon name={name}/>} active={open}/>{children}</div>
+  </Modal>
+}
+
+/** What a project page keeps out of sight: each tile opens its own window. The demo keeps its state while the page is open. */
+function ProjectWindows({ project, language, light, onGallery }: { project: Project; language: Language; light: boolean; onGallery: (gallery: Gallery) => void }) {
+  const t = (tr: string, en: string) => language === 'tr' ? tr : en
+  const [view, setView] = useState<'demo' | 'how' | null>(null)
+  const [demoUsed, setDemoUsed] = useState(false)
+  const [steps, setSteps] = useState(false)
+  const icon = (name: string) => <Icon name={name}/>
+  const close = () => setView(null)
+  const screens = projectScreens(project, light)
+  const firstShot = screens.length - (project.shots?.length ?? 0)
+  const tiles = [
+    project.demo && { id: 'demo', icon: 'target', name: t('Kendin dene', 'Try it'), note: text(language, project.demo.about), open: () => { setDemoUsed(true); setView('demo') } },
+    { id: 'how', icon: 'route', name: t('Nasıl çalışır?', 'How it works'), note: t('İş akış diyagramı ve adım adım akış', 'Workflow diagram and step-by-step flow'), open: () => setView('how') },
+    project.shots && { id: 'shots', icon: 'panel', name: t('Arayüz', 'Interface'), note: t(`${project.shots.length} ekran görüntüsü`, `${project.shots.length} screens`), open: () => onGallery({ title: project.name, photos: screens, index: firstShot }) },
+  ].filter(item => item !== undefined)
+  return <>
+    <div className={`mt-4 grid gap-3 ${tiles.length === 3 ? 'md:grid-cols-3' : tiles.length === 2 ? 'md:grid-cols-2' : ''}`}>{tiles.map(tile => <button key={tile.id} type="button" aria-haspopup="dialog" onClick={tile.open} className="glass tactile group flex min-h-20 items-center gap-3.5 rounded-2xl p-4 text-left">
+      <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-xl ${tile.id === 'demo' ? 'bg-ink text-canvas' : 'border border-line bg-tint'}`}><Icon name={tile.icon} size={18}/></span>
+      <span className="min-w-0 flex-1"><span className="block font-semibold">{tile.name}</span><span className="mt-0.5 block text-sm leading-snug text-sub">{tile.note}</span></span>
+      <span aria-hidden="true" className="text-quiet transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"><Icon name="right"/></span>
+    </button>)}</div>
+    {demoUsed && <DemoWindow project={project} language={language} light={light} open={view === 'demo'} onClose={close}/>}
+    {view === 'how' && <Modal large label={`${project.name} · ${t('Nasıl çalışır?', 'How it works')}`} onClose={close}>
+      <WindowHead name={`${project.name}: ${t('nasıl çalışır?', 'how it works')}`} note={text(language, project.kind)} language={language} onClose={close}/>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+        <p className="max-w-prose leading-7 text-sub">{text(language, project.how)}</p>
+        <div role="group" aria-label={t('Gösterim', 'View')} className="mt-5 mb-4 flex w-fit gap-1 rounded-xl border border-line bg-tint p-1">{[false, true].map(value => <button key={String(value)} type="button" aria-pressed={steps === value} onClick={() => setSteps(value)} className={`tactile min-h-10 rounded-lg px-3.5 text-sm font-medium ${steps === value ? 'bg-hover text-ink' : 'text-sub hover:text-ink'}`}>{value ? t('Adım adım', 'Step by step') : t('İş akış diyagramı', 'Workflow diagram')}</button>)}</div>
+        {steps
+          ? <FlowDiagram project={project} language={language} icon={icon}/>
+          : <><SystemDiagram id={project.slug} {...project.system} title={[`${project.name} iş akış diyagramı`, `${project.name} workflow diagram`]} language={language}/>{project.system.note && <p className="mt-5 text-sm text-sub">{text(language, project.system.note)}</p>}</>}
+      </div>
+    </Modal>}
+  </>
 }
 
 /** `admin`: the hidden /yonetim command, which shows moderation in the chat instead of an answer. */
@@ -251,6 +307,7 @@ function reportVisit() {
 export default function App() {
   const [language, setLanguage] = useState<Language>('tr')
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+  const [sceneStep, setSceneStep] = useState(0)
   const [route, setRoute] = useState('sohbet')
   const [historyPosition, setHistoryPosition] = useState(0)
   const historyMax = useRef(0)
@@ -444,7 +501,7 @@ export default function App() {
     })
   }
   const handleShortcut = useEffectEvent((event: globalThis.KeyboardEvent) => {
-    if (event.defaultPrevented || event.isComposing || event.repeat || browserItem || quickProject || gallery || mailPreview || palette) return
+    if (event.defaultPrevented || event.isComposing || event.repeat || browserItem || quickProject || gallery || mailPreview || palette || document.querySelector('dialog[open]')) return
     if (event.key === 'Escape') {
       if (popover) {
         event.preventDefault()
@@ -581,7 +638,7 @@ export default function App() {
   const closeLabel = t('Kapat', 'Close')
   const role = t('Yazılım Mühendisi', 'Software Engineer')
   const projectsLabel = t('Projeler', 'Projects')
-  const status = (active: boolean) => active ? t('Aktif', 'Active') : t('Planlanıyor', 'Planned')
+  const status = (state: ProjectState) => title(stateLabel(state))
   const askLabel = t('Asistana sor', 'Ask the assistant')
   function sidebar(mobile = false) {
     return <aside aria-label={t('Kenar çubuğu', 'Sidebar')} className={`${mobile ? 'h-full rounded-r-3xl border-r border-r-(--rim) pl-[env(safe-area-inset-left)] shadow-[8px_0_36px_var(--shadow)]' : 'h-dvh border-r border-(--sidebar-line)'} relative z-20 flex min-h-0 w-full shrink-0 flex-col overflow-hidden bg-side [contain:layout_paint]`}>
@@ -604,12 +661,12 @@ export default function App() {
         <SidebarNavigation current={route} label={t('Ana menü', 'Main navigation')}>
           {pages.slice(1).map(item => <a data-nav-row={item.icon} key={item.id} href={routeHref(item.id)} onClick={event => follow(event, item.id, go)} aria-current={route === item.id ? 'page' : undefined} className={sidebarRow}><Icon name={item.icon}/><span data-nav-label>{title(item.label)}</span></a>)}
           <div className="mx-2 mt-2 border-t border-line"/>
-          {[true, false].map(active => <section className="mb-1" key={String(active)}>
+          {projectStates.map(({ id: state, group }) => <section className="mb-1" key={state}>
             <div className="flex min-h-11 items-center justify-between pl-3">
-              <h2 className="cursor-default text-sm font-medium text-quiet">{active ? t('Aktif Projeler', 'Active projects') : t('Planlanan', 'Planned')}</h2>
-              {active && <a href={routeHref('projeler')} onClick={event => follow(event, 'projeler', go)} className={`${iconButton} group`} aria-label={t('Tüm projeler', 'All projects')} title={t('Tüm projeler', 'All projects')}><Icon name="external" className={arrow}/></a>}
+              <h2 className="cursor-default text-sm font-medium text-quiet">{title(group)}</h2>
+              {state === 'active' && <a href={routeHref('projeler')} onClick={event => follow(event, 'projeler', go)} className={`${iconButton} group`} aria-label={t('Tüm projeler', 'All projects')} title={t('Tüm projeler', 'All projects')}><Icon name="external" className={arrow}/></a>}
             </div>
-            {projects.filter(item => item.active === active).map(item => <a data-nav-row={item.icon} key={item.slug} href={routeHref(projectPath(item))} onClick={event => follow(event, projectPath(item), go)} aria-current={project === item ? 'page' : undefined} className={sidebarRow}><Icon name={item.icon}/><span data-nav-label className="min-w-0 flex-1 truncate">{item.name}</span><Dot active={active}/><span className="sr-only">{status(active)}</span></a>)}
+            {projects.filter(item => item.state === state).map(item => <a data-nav-row={item.icon} key={item.slug} href={routeHref(projectPath(item))} onClick={event => follow(event, projectPath(item), go)} aria-current={project === item ? 'page' : undefined} className={sidebarRow}><Icon name={item.icon}/><span data-nav-label className="min-w-0 flex-1 truncate">{item.name}</span><Dot state={state}/><span className="sr-only">{status(state)}</span></a>)}
           </section>)}
         </SidebarNavigation>
       </div>
@@ -632,7 +689,7 @@ export default function App() {
 
   const commands = [
     ...pages.map(item => ({ id: item.id, icon: item.icon, label: title(item.label), type: t('Sayfa', 'Page'), run: () => item.id === 'sohbet' ? reset() : go(item.id) })),
-    ...projects.map(item => ({ id: item.slug, icon: item.icon, label: item.name, type: status(item.active), run: () => go(projectPath(item)) })),
+    ...projects.map(item => ({ id: item.slug, icon: item.icon, label: item.name, type: status(item.state), run: () => go(projectPath(item)) })),
     ...social.map(item => ({ id: item.name, icon: item.icon, label: item.name, type: t('Bağlantı', 'Link'), run: () => window.open(item.url, '_blank', 'noopener,noreferrer') })),
     { id: 'theme', icon: theme === 'dark' ? 'sun' : 'moon', label: themeLabel, type: t('Ayar', 'Setting'), run: toggleTheme },
     { id: 'language', icon: 'globe', label: t('Dili İngilizce yap', 'Switch to Turkish'), type: language === 'tr' ? 'TR → EN' : 'EN → TR', run: switchLanguage },
@@ -714,7 +771,7 @@ export default function App() {
         <div className="p-1.5">
           {popover === 'context' ? <>
             <button type="button" onClick={() => setPopover('actions')} className={navStyle}><Icon name="left"/>{t('Bir proje seç', 'Choose a project')}</button>
-            {projects.map(item => <button type="button" key={item.slug} className={navStyle} onClick={() => { const previous = savedDraft.current ?? (draft.startsWith('/') ? '' : draft); savedDraft.current = null; setDraft(previous ? `${previous} @${item.name}` : t(`${item.name} hakkında bilgi ver.`, `Tell me about ${item.name}.`)); setPopover(''); input.current?.focus({ preventScroll: true }) }}><Icon name={item.icon}/>{item.name}<span className="ml-auto"><Dot active={item.active}/></span></button>)}
+            {projects.map(item => <button type="button" key={item.slug} className={navStyle} onClick={() => { const previous = savedDraft.current ?? (draft.startsWith('/') ? '' : draft); savedDraft.current = null; setDraft(previous ? `${previous} @${item.name}` : t(`${item.name} hakkında bilgi ver.`, `Tell me about ${item.name}.`)); setPopover(''); input.current?.focus({ preventScroll: true }) }}><Icon name={item.icon}/>{item.name}<span className="ml-auto"><Dot state={item.state}/></span></button>)}
           </> : actions.map(item => <button type="button" key={item.symbol} onClick={item.run} className="tactile grid min-h-14 w-full grid-cols-[36px_1fr] items-center gap-2 rounded-xl px-2 py-2 text-left hover:bg-hover">
             <span aria-hidden="true" className="grid size-9 place-items-center rounded-lg border border-line bg-tint font-mono text-base">{item.symbol === 'search' ? <Icon name="search"/> : item.symbol}</span>
             <span className="min-w-0"><span className="block text-sm font-semibold">{item.name}</span><span className="block text-sm leading-snug text-sub">{item.desc}</span></span>
@@ -738,8 +795,8 @@ export default function App() {
     return <div className="mb-8 sm:mb-9"><div className={`breadcrumb-arrival mb-3 w-fit max-w-full font-mono ${smallLabel}`}>~/{language === 'tr' ? page.id : ({ projeler: 'projects', deneyim: 'experience', hakkinda: 'about', yorumlar: 'guestbook', iletisim: 'contact', sohbet: 'chat' }[page.id])}</div><h1 className={`heading-arrival ${heading}`}>{title(page.label)}</h1>{'intro' in page && <p className="mt-3 text-[15px] leading-relaxed text-sub">{title(page.intro)}</p>}</div>
   }
 
-  function sectionTitle(value: string, count?: number, active?: boolean) {
-    return <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold tracking-tight">{active !== undefined && <Dot active={active}/>} {value}{count !== undefined && <span className="rounded-full border border-line bg-tint px-2 py-0.5 font-mono text-xs text-quiet">{count}</span>}</h2>
+  function sectionTitle(value: string, count?: number) {
+    return <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold tracking-tight">{value}{count !== undefined && <span className="rounded-full border border-line bg-tint px-2 py-0.5 font-mono text-xs text-quiet">{count}</span>}</h2>
   }
 
   async function saveNote(name: string, message: string, links: NoteLinks = {}) {
@@ -853,8 +910,9 @@ export default function App() {
       case 'project_detail':
         return <div className="grid min-w-0 gap-3">{action.items.map(item => <ProjectCard key={item.slug} project={item} language={lang} compact={turn.model === 'Quick' ? 'summary' : 'detail'} go={go} onPreview={setQuickProject}/>)}</div>
       case 'projects': {
-        const items = projects.filter(item => action.filter === 'all' || item.active === (action.filter === 'active'))
-        const summary = action.filter === 'active' ? say(`${items.length} aktif proje`, `${items.length} active projects`) : action.filter === 'archive' ? say(`${items.length} planlanan proje`, `${items.length} planned projects`) : say(`${items.length} proje`, `${items.length} projects`)
+        const items = projects.filter(item => action.filter === 'all' || item.state === action.filter)
+        const count = items.length
+        const summary = { all: say(`${count} proje`, `${count} projects`), active: say(`${count} aktif proje`, `${count} active projects`), planned: say(`${count} planlanan proje`, `${count} planned projects`), archived: say(`Arşivde ${count} proje`, `${count} archived projects`) }[action.filter]
         return <section className="grid min-w-0 gap-3">
           <h3 className="font-semibold">{summary}</h3>
           {turn.model !== 'Quick' && <p className="text-sm leading-relaxed text-sub">{text(lang, pages[1].intro)}</p>}
@@ -997,7 +1055,7 @@ export default function App() {
     </div>
     <Modal drawer open={drawer} label={t('Kenar çubuğu', 'Sidebar')} onClose={() => { setDrawer(false); setPopover('') }}>{sidebar(true)}</Modal>
     <div data-workspace inert={inspector.open && mobileInspector} className="@container relative isolate flex min-w-0 flex-1 flex-col overflow-hidden [contain:paint]">
-      <Landscape ambient={!landing}/>
+      <Landscape ambient={!landing} theme={theme} step={sceneStep}/>
       <header className={`relative z-20 flex shrink-0 items-center justify-between gap-1.5 safe-mobile-x pb-2 pt-[max(12px,env(safe-area-inset-top))] lg:min-h-22 lg:px-8 lg:py-0 ${landing ? 'photo-controls [--glass:var(--photo-glass)]' : ''}`}>
         <div className="flex min-w-0 items-center gap-1.5 text-sm sm:gap-2.5">
           <button {...magnetic} id="sidebar-trigger" type="button" title={t('Kenar çubuğunu aç', 'Expand sidebar')} aria-label={t('Kenar çubuğunu aç', 'Expand sidebar')} aria-expanded={drawer} className={`${iconButton} ${darkHeader} mobile-glass-control magnetic overflow-hidden transition-[width,margin,opacity,translate] duration-[340ms] ease-glide ${!collapsed || inspector.open ? 'lg:invisible lg:-mr-2 lg:w-0 lg:opacity-0' : ''}`} onClick={() => { setPopover(''); if (window.matchMedia('(min-width:1024px)').matches) { setCollapsed(false); requestAnimationFrame(() => document.querySelector<HTMLElement>('#desktop-sidebar aside button')?.focus({ preventScroll: true })) } else setDrawer(true) }}><Icon name="panel"/></button>
@@ -1058,12 +1116,16 @@ export default function App() {
           {route === 'projeler' && <ProjectGallery language={language} go={go} onPreview={setQuickProject}/>}
           {project && <>
             <div className="mb-7"><div className="breadcrumb-arrival mb-4 w-fit max-w-full font-mono text-sm text-quiet">~/{language === 'tr' ? 'projeler' : 'projects'}/{project.slug}</div>
-              <div className="flex flex-wrap items-center gap-3 text-sm text-sub"><span className="glass inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs"><Dot active={project.active}/>{status(project.active)}</span>{title(project.kind)}</div>
+              <div className="flex flex-wrap items-center gap-3 text-sm text-sub"><span className="glass inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs"><Dot state={project.state}/>{status(project.state)}</span>{title(project.kind)}</div>
               <h1 className={`heading-arrival mt-3 ${heading}`}>{project.name}</h1><p className="mt-3 text-[15px] text-sub">{title(project.caption)}</p>
-              <div className="mt-6 flex flex-wrap gap-2">{project.repo && <a {...magnetic} href={project.repo} target="_blank" rel="noreferrer" className={`${control} magnetic !bg-ink !text-canvas`}><span className="magnetic-content inline-flex items-center gap-2"><Icon name="github" size={16}/>{t('GitHub’da incele', 'View on GitHub')}<Icon name="external" size={16}/></span></a>}<button className={control} onClick={() => ask(t(`${project.name} hakkında bilgi ver.`, `Tell me about ${project.name}.`))}><Icon name="spark" size={16}/>{askLabel}</button></div>
+              <div className="mt-6 flex flex-wrap gap-2">{project.repo && <a {...magnetic} href={project.repo} target="_blank" rel="noreferrer" className={`${control} magnetic !bg-ink !text-canvas`}><span className="magnetic-content inline-flex items-center gap-2"><Icon name="github" size={16}/>{t('GitHub’da incele', 'View on GitHub')}<Icon name="external" size={16}/></span></a>}{project.post && <a href={project.post} target="_blank" rel="noreferrer" className={control}><Icon name="linkedin" size={16}/>{t('LinkedIn gönderisi', 'LinkedIn post')}<Icon name="external" size={16}/></a>}<button className={control} onClick={() => ask(t(`${project.name} hakkında bilgi ver.`, `Tell me about ${project.name}.`))}><Icon name="spark" size={16}/>{askLabel}</button></div>
             </div>
-            <Reveal><div className="glass rounded-3xl p-2.5 sm:p-3"><Preview project={project} large/></div></Reveal>
-            <div className="mt-8 grid gap-6 md:grid-cols-[1.5fr_1fr]"><Reveal>{sectionTitle(t('Genel bakış', 'Overview'))}<p className="leading-7 text-sub">{title(project.overview)}</p></Reveal><Reveal delay={70}><div className="glass rounded-2xl p-5"><h2 className="text-sm font-semibold">{t('Durum', 'Status')}</h2><p className="mt-2 flex items-center gap-2 text-sm text-sub"><Dot active={project.active}/>{status(project.active)}</p><p className="mt-2 text-sm leading-relaxed text-sub">{title(project.status)}</p><h2 className="mt-5 mb-2 text-sm font-semibold">{t('Teknolojiler', 'Technologies')}</h2><Tags items={project.stack}/></div></Reveal></div>
+            <Reveal><div className="glass rounded-3xl p-2.5 sm:p-3">{project.image
+              ? <button type="button" className="block w-full cursor-zoom-in rounded-xl" aria-label={`${title(project.image.alt)} · ${t('Büyüt', 'Enlarge')}`} onClick={() => setGallery({ title: project.name, photos: projectScreens(project, theme === 'light'), index: 0 })}><Preview project={project} large language={language}/></button>
+              : <Preview project={project} large language={language}/>}</div></Reveal>
+            <Reveal><ProjectWindows key={project.slug} project={project} language={language} light={theme === 'light'} onGallery={setGallery}/></Reveal>
+            <div className="mt-8 grid gap-6 md:grid-cols-[1.5fr_1fr]"><Reveal>{sectionTitle(t('Genel bakış', 'Overview'))}<p className="leading-7 text-sub">{title(project.overview)}</p></Reveal><Reveal delay={70}><div className="glass rounded-2xl p-5"><h2 className="text-sm font-semibold">{t('Durum', 'Status')}</h2><p className="mt-2 flex items-center gap-2 text-sm text-sub"><Dot state={project.state}/>{status(project.state)}</p><p className="mt-2 text-sm leading-relaxed text-sub">{title(project.status)}</p><h2 className="mt-5 mb-2 text-sm font-semibold">{t('Teknolojiler', 'Technologies')}</h2><Tags items={project.stack}/></div></Reveal></div>
+            {project.team && <Reveal className="mt-10">{sectionTitle(t('Takım arkadaşlarım', 'My teammates'))}<TeamList team={project.team} language={language} icon={name => <Icon name={name}/>}/></Reveal>}
             <div className="mt-9 flex flex-wrap justify-between gap-2 border-t border-line pt-4">{[-1, 1].map(step => { const item = navigationProject(step); return <a className={control} key={step} href={routeHref(projectPath(item))} onClick={event => follow(event, projectPath(item), go)}><Icon name={step < 0 ? 'left' : 'right'} size={16}/><span><span className="block text-quiet">{step < 0 ? t('Önceki proje', 'Previous project') : t('Sonraki proje', 'Next project')}</span>{item.name}</span></a> })}</div>
           </>}
           {route === 'deneyim' && <ExperienceTimeline language={language} icon={name => <Icon name={name}/>} onOpen={setGallery}/>}
@@ -1117,15 +1179,16 @@ export default function App() {
       </div>
       <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6"><ProfileContent item={browserItem} language={language} avatar={<Avatar className="size-12"/>} icon={name => <Icon name={name}/>}/></div>
     </Modal>}
-    {quickProject && <Modal windowed label={`${quickProject.name} · ${t('Önizleme', 'Preview')}`} onClose={() => setQuickProject(null)}>
+    {quickProject?.demo && <DemoWindow project={quickProject} language={language} light={theme === 'light'} onClose={() => setQuickProject(null)}><div className="px-4 pb-5 sm:px-1 sm:pt-3 sm:pb-1"><a href={routeHref(projectPath(quickProject))} className={control} onClick={event => follow(event, projectPath(quickProject), go)}>{t('Projenin tamamı', 'View full project')}<Icon name="right"/></a></div></DemoWindow>}
+    {quickProject && !quickProject.demo && <Modal windowed label={`${quickProject.name} · ${t('Önizleme', 'Preview')}`} onClose={() => setQuickProject(null)}>
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line py-2 pr-2 pl-5"><div><p className="text-sm text-sub">{title(quickProject.kind)}</p><h2 className="text-xl font-semibold tracking-tight">{quickProject.name}</h2></div><button autoFocus className={iconButton} type="button" aria-label={closeLabel} onClick={() => setQuickProject(null)}><Icon name="close"/></button></div>
-      <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5"><Preview project={quickProject} large/><p className="text-sm leading-relaxed text-sub">{title(quickProject.overview)}</p><Tags items={quickProject.stack}/><a href={routeHref(projectPath(quickProject))} className={control} onClick={event => follow(event, projectPath(quickProject), go)}>{t('Projenin tamamı', 'View full project')}<Icon name="right"/></a></div>
+      <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5"><Preview project={quickProject} large language={language}/><p className="text-sm leading-relaxed text-sub">{title(quickProject.overview)}</p><Tags items={quickProject.stack}/><a href={routeHref(projectPath(quickProject))} className={control} onClick={event => follow(event, projectPath(quickProject), go)}>{t('Projenin tamamı', 'View full project')}<Icon name="right"/></a></div>
     </Modal>}
-    {gallery && <Modal windowed className="!max-w-[1000px]" label={`${gallery.title} · ${t('Fotoğraflar', 'Photos')}`} onClose={() => setGallery(null)}><PhotoViewer gallery={gallery} language={language} icon={name => <Icon name={name}/>} onChange={setGallery} onClose={() => setGallery(null)}/></Modal>}
+    {gallery && <Modal windowed solid className="!max-w-[1000px]" label={`${gallery.title} · ${t('Fotoğraflar', 'Photos')}`} onClose={() => setGallery(null)}><PhotoViewer gallery={gallery} language={language} icon={name => <Icon name={name}/>} onChange={setGallery} onClose={() => setGallery(null)}/></Modal>}
     {isChat && composerPopovers()}
     <Floating id="quick-actions" open={popover === 'quick'} anchor={quickRef} variant="quick">
       <div className="flex items-center justify-between border-b border-line pl-3"><span className="text-sm font-semibold">{t('Hızlı işlemler', 'Quick actions')}</span><button type="button" className={iconButton} aria-label={closeLabel} onClick={() => { setPopover(''); quickRef.current?.focus({ preventScroll: true }) }}><Icon name="close"/></button></div>
-      <div className="p-1.5">{[{ icon: 'plus', label: title(pages[0].label), action: reset }, { icon: 'search', label: searchLabel, action: openSearch }, { icon: 'globe', label: t('Dili değiştir', 'Switch language'), action: () => { switchLanguage(); setPopover(''); quickRef.current?.focus({ preventScroll: true }) } }].map((item, index) => <button data-cascade style={{ '--stagger': `${index * 20}ms` } as CSSProperties} key={item.icon} className={navStyle} onClick={item.action}><Icon name={item.icon}/>{item.label}</button>)}</div>
+      <div className="p-1.5">{[{ icon: 'plus', label: title(pages[0].label), action: reset }, { icon: 'search', label: searchLabel, action: openSearch }, { icon: 'image', label: t('Arka planı değiştir', 'Change background'), action: () => setSceneStep(value => value + 1) }, { icon: 'globe', label: t('Dili değiştir', 'Switch language'), action: () => { switchLanguage(); setPopover(''); quickRef.current?.focus({ preventScroll: true }) } }].map((item, index) => <button data-cascade style={{ '--stagger': `${index * 20}ms` } as CSSProperties} key={item.icon} className={navStyle} onClick={item.action}><Icon name={item.icon}/>{item.label}</button>)}</div>
     </Floating>
     {palette && <Modal onClose={() => setPalette(false)} label={searchLabel}>
       <div className="flex min-h-16 items-center gap-3 border-b border-line px-4"><Icon name="search"/><input autoFocus aria-label={t('Sayfa, proje veya bağlantı ara', 'Search pages, projects, or links')} role="combobox" aria-expanded="true" aria-controls="command-results" aria-autocomplete="list" aria-activedescendant={results.length ? `command-${selected}` : undefined} value={query} onKeyDown={paletteKeys} onChange={event => { setQuery(event.target.value); setSelected(0) }} className="min-h-11 min-w-0 flex-1 rounded-lg px-1 text-base placeholder:text-quiet" placeholder={t('Sayfa, proje veya bağlantı ara…', 'Search pages, projects, or links…')}/><button className={iconButton} title={closeLabel} aria-label={closeLabel} onClick={() => setPalette(false)}><Keys>Esc</Keys></button></div>

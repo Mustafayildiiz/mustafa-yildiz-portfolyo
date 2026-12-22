@@ -230,7 +230,8 @@ export function HoldLink({ item, hint, keyboardHint, onPreview, onWindow, classN
           cancel(!trigger.contains(hit))
         }, options)
         window.addEventListener('pointercancel', end => { if (pointer.current?.id === end.pointerId) cancel(true) }, options)
-        window.addEventListener('blur', () => cancel(true), options)
+        // Capture also sees blur from elements; pressing the link moves focus here and must not cancel the hold.
+        window.addEventListener('blur', blur => { if (blur.target === window) cancel(true) }, options)
         setPhase('holding')
         timer.current = window.setTimeout(() => {
           pointer.current = null
