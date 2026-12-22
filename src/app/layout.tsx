@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="tr">
+  return <html lang="tr" suppressHydrationWarning>
     <body className="min-h-dvh bg-canvas text-ink antialiased">
       <div id="root" tabIndex={-1}>{children}</div>
     </body>

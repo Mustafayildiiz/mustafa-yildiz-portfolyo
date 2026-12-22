@@ -71,6 +71,10 @@
     transform: translateZ(0);
   }
 }
+@utility landscape-night {
+  /* Hidden once the day photo covers it, so a page opened in the light theme never shows the night photo while loading. */
+  [data-portfolio][data-theme='light'] & { visibility: hidden; transition: visibility 0s 420ms; }
+}
 @utility landscape-day {
   /* Keep both decoded layers in place so the reveal never waits on a fetch. */
   opacity: 0;

@@ -109,7 +109,7 @@ export default function Landscape({ ambient = false, theme, step }: { ambient?: 
   return <div aria-hidden="true" data-landscape data-ambient={ambient} className="landscape-layer pointer-events-none fixed inset-0 z-0 overflow-hidden bg-canvas">
     <div className="landscape-mask absolute inset-0">
       <div ref={photo} className="landscape-motion absolute -inset-[36px] h-[calc(100%+72px)] w-[calc(100%+72px)]">
-        <div className="absolute inset-0 isolate"><SceneStack scenes={landscapes.dark} active={theme === 'dark'} step={step} priority/></div>
+        <div className="landscape-night absolute inset-0 isolate"><SceneStack scenes={landscapes.dark} active={theme === 'dark'} step={step} priority/></div>
         <div className="landscape-day absolute inset-0 isolate"><SceneStack scenes={landscapes.light} active={theme === 'light'} step={step}/></div>
       </div>
     </div>

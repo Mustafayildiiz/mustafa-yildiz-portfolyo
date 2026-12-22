@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
-import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { assistant, bio, contactEmail as email, jobs, noteMoods, pages, projectPath, projects, projectStates, slashCommands, social, stateLabel, suggestions, techStack, text } from './portfolio'
@@ -304,6 +304,10 @@ function reportVisit() {
   void fetch('/ziyaret', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ route: readRoute(), referrer: document.referrer }) }).catch(() => {})
 }
 
+const THEME_KEY = 'portfolio-theme'
+// Runs while the prerendered page is still parsing, so a saved light theme never flashes dark first.
+const themeScript = `try{if(localStorage.getItem('${THEME_KEY}')==='light')document.documentElement.dataset.theme=document.currentScript.parentElement.dataset.theme='light'}catch{}`
+
 export default function App() {
   const [language, setLanguage] = useState<Language>('tr')
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
@@ -362,6 +366,13 @@ export default function App() {
   const themeLabel = theme === 'dark' ? t('Aydınlık tema', 'Light theme') : t('Karanlık tema', 'Dark theme')
   const dateLocale = language === 'tr' ? 'tr-TR' : 'en-US'
 
+  useLayoutEffect(() => {
+    try {
+      if (localStorage.getItem(THEME_KEY) !== 'light') return
+      document.documentElement.dataset.theme = 'light'
+      setTheme('light')
+    } catch { /* private mode: the default theme stays */ }
+  }, [])
   useEffect(() => { reportVisit() }, [])
   useEffect(() => {
     setRoute(readRoute())
@@ -543,6 +554,7 @@ export default function App() {
       applied = true
       document.documentElement.dataset.theme = next
       flushSync(() => setTheme(next))
+      try { localStorage.setItem(THEME_KEY, next) } catch { /* private mode */ }
     }
     if (!document.startViewTransition || document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { apply(); return }
     const transition = document.startViewTransition(apply)
@@ -1049,7 +1061,8 @@ export default function App() {
 
   const contextPill = 'flex min-w-0 items-center gap-1.5 rounded-xl border border-line bg-(--side) px-2 py-1.5 font-semibold text-ink sm:gap-2 sm:px-2.5'
   const darkHeader = landing && theme === 'dark' ? 'lg:glass lg:!border-white/20 lg:!text-ink lg:[--glass:rgb(15_15_15/0.84)] lg:[backdrop-filter:none]' : ''
-  return <div ref={shellRef} data-portfolio data-theme={theme} className="flex h-[var(--visible-height,100dvh)] min-h-0 overflow-hidden bg-canvas text-ink" onScrollCapture={event => showScrollThumb(event.target)}>
+  return <div ref={shellRef} data-portfolio data-theme={theme} suppressHydrationWarning className="flex h-[var(--visible-height,100dvh)] min-h-0 overflow-hidden bg-canvas text-ink" onScrollCapture={event => showScrollThumb(event.target)}>
+    <script dangerouslySetInnerHTML={{ __html: themeScript }}/>
     <div id="desktop-sidebar" inert={sidebarHidden} aria-hidden={sidebarHidden} className={`relative z-30 hidden h-full shrink-0 overflow-hidden transition-[width] duration-[340ms] ease-glide lg:block ${sidebarHidden ? 'w-0' : 'w-[252px]'}`}>
       <div className={`h-full w-[252px] transition-[translate,opacity] duration-[340ms] ease-glide ${sidebarHidden ? '-translate-x-3 opacity-0' : 'translate-x-0 opacity-100'}`}>{sidebar()}</div>
     </div>
