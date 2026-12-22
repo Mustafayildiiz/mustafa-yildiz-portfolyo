@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { assistant, bio, contactEmail as email, jobs, noteMoods, pages, projectPath, projects, projectStates, slashCommands, social, stateLabel, suggestions, techStack, text } from './portfolio'
@@ -29,7 +29,7 @@ import type { ChatMatch, ChatResult, MailDraft } from './chatActions'
 // Loaded only when someone types the hidden /yonetim command.
 const ModerationPanel = dynamic(() => import('./components/ModerationPanel'), { ssr: false })
 // Only a few project pages have one.
-const ProjectDemo = dynamic(() => import('./components/ProjectDemos'), { ssr: false, loading: () => <div className="min-h-80"/> })
+const ProjectDemo = lazy(() => import('./components/ProjectDemos'))
 
 const paths: Record<string, ReactNode> = {
   chat: <><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 11.5h7"/></>,
@@ -229,7 +229,7 @@ function DemoWindow({ project, language, light, open = true, onClose, children }
   const label = text(language, ['kendin dene', 'try it'])
   return <Modal large open={open} label={`${project.name}: ${label}`} onClose={onClose}>
     <WindowHead name={`${project.name}: ${label}`} note={text(language, ['Ana fikri gösteren küçük bir örnek. Uygulamanın kendisi değil, veriler uydurma.', 'A small example of the main idea. Not the app itself, and the data is made up.'])} language={language} onClose={onClose}/>
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain sm:p-4"><ProjectDemo id={project.demo.id} language={language} light={light} icon={name => <Icon name={name}/>} active={open}/>{children}</div>
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain sm:p-4"><Suspense fallback={<div role="status" className="demo-wait grid min-h-80 place-content-center gap-4 p-6 text-center"><p className="font-medium">{text(language, ['Demo yükleniyor…', 'Loading the demo…'])}</p><span aria-hidden="true" className="mx-auto block h-1.5 w-56 max-w-full overflow-hidden rounded-full bg-hover"><span className="demo-wait-bar block h-full w-1/3 rounded-full bg-ink"/></span></div>}><ProjectDemo id={project.demo.id} language={language} light={light} icon={name => <Icon name={name}/>} active={open}/></Suspense>{children}</div>
   </Modal>
 }
 
