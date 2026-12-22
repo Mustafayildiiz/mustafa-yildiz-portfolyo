@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { EMAIL_MAX, LINK_MAX, linkFields, linksFromForm, type NoteLinks } from '@/noteLinks'
+import { EMAIL_MAX, LINK_MAX, linkFields, linksFromForm, mailtoHref, type NoteLinks } from '@/noteLinks'
 import { OWNER_KEY } from '@/visitTypes'
 import VisitorLog from './VisitorLog'
 
@@ -121,7 +121,7 @@ function Section({ title, notes, empty, actions, editing, editor, inChat }: { ti
       {editing === note.id ? editor(note) : <>
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{note.name}</h3><time dateTime={note.createdAt} className="text-sm text-quiet">{date(note.createdAt)}{note.editedAt && ' · düzenlendi'}</time></div>
         <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere text-sub">{note.message}</p>
-        {note.links && Object.keys(note.links).length > 0 && <dl className="mt-3 grid gap-1 text-sm">{linkFields.filter(item => note.links?.[item.key]).map(item => <div key={item.key} className="flex min-w-0 gap-2"><dt className="shrink-0 text-quiet">{item.label[0]}{!item.public && ' (gizli)'}</dt><dd className="min-w-0 truncate"><a className="underline decoration-line underline-offset-4 hover:text-ink" href={item.key === 'email' ? `mailto:${note.links![item.key]}` : note.links![item.key]} target="_blank" rel="noopener noreferrer nofollow">{note.links![item.key]}</a></dd></div>)}</dl>}
+        {note.links && Object.keys(note.links).length > 0 && <dl className="mt-3 grid gap-1 text-sm">{linkFields.filter(item => note.links?.[item.key]).map(item => <div key={item.key} className="flex min-w-0 gap-2"><dt className="shrink-0 text-quiet">{item.label[0]}{!item.public && ' (gizli)'}</dt><dd className="min-w-0 truncate"><a className="underline decoration-line underline-offset-4 hover:text-ink" href={item.key === 'email' ? mailtoHref(note.links!.email!) : note.links![item.key]} target="_blank" rel="noopener noreferrer nofollow">{note.links![item.key]}</a></dd></div>)}</dl>}
         <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">{actions(note)}</div>
       </>}
     </li>)}</ul>}

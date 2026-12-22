@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import type { GithubActivity, RepoActivity } from '@/githubTypes'
 import { projects } from '@/portfolio'
 
@@ -38,8 +39,30 @@ type Response = {
 
 export class GithubUnavailable extends Error {}
 
+/**
+ * Server-side cache behind the CDN: the CDN keys on the full URL, so a changing query string would otherwise reach GitHub every time
+ * and use up the token's hourly quota. After a failure this server doesn't ask again for a minute.
+ */
+function hourly<Args extends string[], Result>(name: string, load: (...args: Args) => Promise<Result>) {
+  const failures = new Map<string, number>()
+  // The pause sits inside the cached function, so background refreshes of an old answer respect it too.
+  const cached = unstable_cache(async (...args: Args) => {
+    const key = args.join('/')
+    if (Date.now() < (failures.get(key) ?? 0)) throw new GithubUnavailable('GitHub failed less than a minute ago')
+    try { return await load(...args) } catch (error) {
+      failures.set(key, Date.now() + 60_000)
+      throw error
+    }
+  }, [name], { revalidate: 3600 })
+  return async (...args: Args) => {
+    if (!process.env.GITHUB_TOKEN) throw new GithubUnavailable('GITHUB_TOKEN is not set')
+    return cached(...args)
+  }
+}
+
 /** Contribution calendar for the last year plus this month's activity, as shown on the GitHub profile. */
-export async function fetchGithubActivity(now = new Date()): Promise<GithubActivity> {
+async function loadGithubActivity(): Promise<GithubActivity> {
+  const now = new Date()
   const token = process.env.GITHUB_TOKEN
   if (!token) throw new GithubUnavailable('GITHUB_TOKEN is not set')
   const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
@@ -99,7 +122,7 @@ export const projectRepos = new Map(projects.flatMap(item => {
 }))
 
 /** The last few commits on a project's default branch. Returns null for an empty or private repository. */
-export async function fetchRepoActivity(key: string): Promise<RepoActivity | null> {
+async function loadRepoActivity(key: string): Promise<RepoActivity | null> {
   const token = process.env.GITHUB_TOKEN
   if (!token) throw new GithubUnavailable('GITHUB_TOKEN is not set')
   const repo = projectRepos.get(key.toLowerCase())
@@ -123,3 +146,6 @@ export async function fetchRepoActivity(key: string): Promise<RepoActivity | nul
     recent: history.nodes.map(node => ({ message: node.messageHeadline.slice(0, 140), date: node.committedDate, url: node.url, sha: node.abbreviatedOid })),
   }
 }
+
+export const fetchGithubActivity = hourly('github-activity', loadGithubActivity)
+export const fetchRepoActivity = hourly('github-repo', loadRepoActivity)

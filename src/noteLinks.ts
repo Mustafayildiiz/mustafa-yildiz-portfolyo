@@ -36,13 +36,16 @@ const hostRules: Partial<Record<LinkKey, (host: string) => boolean>> = {
   github: host => host === 'github.com' || host === 'www.github.com',
 }
 
+/** Encoded, so an address can't smuggle extra recipients or a body into the mail draft. */
+export const mailtoHref = (address: string) => `mailto:${encodeURIComponent(address).replace(/%40/g, '@')}`
+
 /** Normalizes one link. Returns undefined when empty, null when invalid. */
 export function cleanLink(key: LinkKey, raw: unknown): string | undefined | null {
   if (raw === undefined || raw === null) return undefined
   if (typeof raw !== 'string') return null
   const value = raw.trim()
   if (!value) return undefined
-  if (key === 'email') return value.length <= EMAIL_MAX && /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(value) ? value : null
+  if (key === 'email') return value.length <= EMAIL_MAX && /^[^\s@<>"'?&#%,;:\\/()]+@[\p{L}\p{N}.-]+\.[\p{L}\p{N}-]{2,}$/u.test(value) ? value : null
   if (value.length > LINK_MAX || /\s/.test(value)) return null
   const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value.replace(/^\/+/, '')}`
   let url: URL

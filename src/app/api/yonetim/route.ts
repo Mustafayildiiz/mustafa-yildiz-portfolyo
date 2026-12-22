@@ -1,4 +1,5 @@
 import { GuestbookUnavailable, listNotes, moderate, refuseAdmin, updateNote, validateNote } from '@/lib/guestbook'
+import { readJson } from '@/lib/request'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,9 +18,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const refusal = await refuseAdmin(request)
   if (refusal) return refusal
-  const body: unknown = await request.json().catch(() => null)
+  const body: unknown = await readJson(request)
   const { id, action, note } = (body ?? {}) as Record<string, unknown>
-  if (typeof id !== 'string' || (action !== 'approve' && action !== 'reject' && action !== 'edit')) return Response.json({ error: 'invalid' }, { status: 400 })
+  if (typeof id !== 'string' || !id || id.length > 64 || (action !== 'approve' && action !== 'reject' && action !== 'edit')) return Response.json({ error: 'invalid' }, { status: 400 })
   const edit = action === 'edit' ? validateNote(note) : null
   if (action === 'edit' && !edit) return Response.json({ error: 'invalid_note' }, { status: 400 })
   try {

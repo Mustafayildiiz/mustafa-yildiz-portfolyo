@@ -1,7 +1,8 @@
 import { createHmac } from 'node:crypto'
 import { pages, projectPath, projects } from '@/portfolio'
 import type { Visit, VisitSummary } from '@/visitTypes'
-import { GuestbookUnavailable, clientAddress, redis } from './guestbook'
+import { GuestbookUnavailable, countHit, redis } from './guestbook'
+import { clientAddress, rateAddress } from './request'
 
 const LOG = 'visits:log'
 const KEEP_DAYS = 30
@@ -65,10 +66,7 @@ export async function recordVisit(request: Request, body: unknown) {
   const visitor = hash(`${address}|${agent}`)
   if (!await db.set(`visits:seen:${visitor}`, 1, { nx: true, ex: REPEAT_SECONDS })) return
   // A changing user agent must not be enough to flood the list.
-  const rateKey = `visits:rate:${hash(address)}`
-  const count = await db.incr(rateKey)
-  if (count === 1) await db.expire(rateKey, 600)
-  if (count > 20) return
+  if (await countHit(db, `visits:rate:${hash(rateAddress(request))}`, 600) > 20) return
 
   const now = Date.now()
   const visit: Visit = {

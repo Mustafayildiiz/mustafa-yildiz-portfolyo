@@ -4,8 +4,8 @@ export const dynamic = 'force-dynamic'
 
 /** Latest commits of one project repository; cached for an hour like the profile activity. */
 export async function GET(request: Request) {
-  const name = new URL(request.url).searchParams.get('name') ?? ''
-  if (!projectRepos.has(name.toLowerCase())) return Response.json({ error: 'not_found' }, { status: 404 })
+  const name = new URL(request.url).searchParams.get('name')?.toLowerCase() ?? ''
+  if (!projectRepos.has(name)) return Response.json({ error: 'not_found' }, { status: 404 })
   try {
     const activity = await fetchRepoActivity(name)
     if (!activity) return Response.json({ error: 'empty' }, { status: 404, headers: { 'Cache-Control': 'public, s-maxage=3600' } })
