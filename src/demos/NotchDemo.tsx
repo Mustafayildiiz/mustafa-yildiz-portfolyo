@@ -208,7 +208,7 @@ export default function NotchDemo({ language, light, icon }: DemoProps) {
   const group = (label: string, content: ReactNode) => <div role="group" aria-label={label}><p className="mb-2 text-sm font-semibold">{label}</p><div className="flex flex-wrap gap-2">{content}</div></div>
 
   return <div className="grid gap-5 max-sm:p-4">
-    <div className="relative h-[400px] overflow-hidden rounded-2xl border border-line" style={{ ...vars, background: wall }}>
+    <div data-stage className="desktop-window relative h-[400px] w-full overflow-hidden rounded-2xl border border-line sm:h-[440px] lg:h-auto lg:min-h-[400px]" style={{ ...vars, background: wall }}>
       {full && <div aria-hidden="true" className="absolute inset-0 grid place-items-center bg-[#0b0d10] text-center text-sm text-white/75"><span>{t('Tam ekran uygulama', 'Full-screen app')}</span></div>}
       {away && !open && !event && <button type="button" className="absolute inset-x-0 top-0 z-10 mx-auto h-11 w-60 rounded-b-2xl" aria-label={t('Gizli notch’u göster', 'Show the hidden notch')} onPointerEnter={() => setPeek(true)} onFocus={() => setPeek(true)} onClick={() => setPeek(true)}><span aria-hidden="true" className={`mx-auto mb-9 block h-1 w-16 rounded-full bg-white/70 ${peek ? 'opacity-0' : ''}`}/></button>}
       <div ref={island_} inert={hidden}
@@ -239,7 +239,7 @@ export default function NotchDemo({ language, light, icon }: DemoProps) {
       <button type="button" aria-pressed={camera} className={picked(camera)} onClick={() => setCamera(!camera)}>{t('Kamera', 'Camera')}</button>
       <button type="button" aria-pressed={full} className={picked(full)} onClick={() => { setFull(!full); if (!full) setVisibility('smart') }}>{t('Tam ekran uygulama', 'Full-screen app')}</button>
     </>)}
-    <AppFrame app="notch" light={tone === 'light'}
+    <AppFrame app="notch" light={tone === 'light'} grow
       header={<div className="flex items-center gap-2.5 border-b border-line bg-(--card) px-4 py-3"><Firefly/><span className="text-sm font-semibold">NotchGlow</span><span className="text-sm text-sub">{t('Ayarlar', 'Settings')}</span></div>}>
     <h3 className="text-xl font-semibold tracking-tight">{t('Görünüm', 'Appearance')}</h3>
     <div className="mt-4 grid gap-5 lg:grid-cols-2">

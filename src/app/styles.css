@@ -415,4 +415,17 @@
 [data-app='sezgen'] input[type='range']::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border: 2px solid #fff; border-radius: 50%; background: var(--accent); }
 [data-app='sezgen'] input[type='range']::-moz-range-thumb { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; background: var(--accent); }
 /* Fissio demo: what gets focus stops above the app's bottom bar. */
-[data-app='fissio'] :is(button, input, select) { scroll-margin-bottom: 88px; }
+@media (width < 40rem) { [data-app='fissio'] :is(button, input, select) { scroll-margin-bottom: 88px; } }
+
+[data-app='serverhelm'] { --sh-condensed: 'Barlow Semi Condensed', system-ui, sans-serif; }
+
+/* Demo windows keep the shape of their device. */
+@media (width >= 40rem) {
+  .demo-app[data-device='phone'] { width: var(--phone-w); height: var(--phone-h); }
+}
+@media (width >= 64rem) {
+  .desktop-window { width: min(100%, max(720px, calc((90dvh - 190px) * 1.6))); aspect-ratio: 16 / 10; margin-inline: auto; }
+  /* A stage whose buttons sit under it leaves room for them, so both are on screen together. */
+  .desktop-window[data-stage] { width: min(100%, max(640px, calc((90dvh - 310px) * 1.6))); }
+  .desktop-window[data-grow] { aspect-ratio: auto; }
+}

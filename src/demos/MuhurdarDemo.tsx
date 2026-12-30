@@ -58,11 +58,11 @@ export default function MuhurdarDemo({ language, light, icon }: DemoProps) {
     <div className="grid gap-5">
     <div>
       <p className="mb-2 text-sm font-semibold">{t('Kimin yerine geçmek istersin?', 'Who do you want to be?')}</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{(Object.keys(people) as PersonId[]).map(id => {
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2">{(Object.keys(people) as PersonId[]).map(id => {
         const person = people[id], on = who === id
         return <button key={id} type="button" aria-pressed={on} onClick={() => choose(id)} className={`tactile relative flex min-h-14 min-w-0 items-center gap-2.5 rounded-md border px-2.5 py-2 text-left ${on ? 'border-(--accent) bg-hover' : 'border-line bg-tint hover:bg-hover'}`}>
           <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold ${on ? 'bg-(--accent) text-(--on-accent)' : 'bg-hover'}`}>{initials(person.name)}</span>
-          <span className="min-w-0"><span className="block truncate text-sm font-medium">{person.name}</span><span className="block truncate text-xs text-sub">{text(language, roles[person.role])}</span></span>
+          <span className="min-w-0"><span className="block text-sm leading-snug font-medium">{person.name}</span><span className="block text-xs leading-snug text-sub">{text(language, roles[person.role])}</span></span>
           {turn === id && <span className="absolute -top-2 right-2 rounded-full border border-(--warn-line) bg-(--warn-bg) px-2 text-xs font-semibold text-(--warn-ink)">{t('sırada', 'next')}</span>}
         </button>
       })}</div>

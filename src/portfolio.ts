@@ -4,7 +4,7 @@ export const text = (language: Language, pair: Pair) => pair[language === 'tr' ?
 
 export const pages = [
   { id: 'sohbet', icon: 'chat', label: ['Yeni sohbet', 'New chat'] },
-  { id: 'projeler', icon: 'grid', label: ['Projeler', 'Projects'], intro: ['Yaptıklarım ve sırada olanlar.', 'What I’ve built and what’s next.'] },
+  { id: 'projeler', icon: 'grid', label: ['Projeler', 'Projects'], intro: ['Yaptıklarım ve üzerinde çalıştıklarım.', 'What I’ve built and what I’m working on.'] },
   { id: 'deneyim', icon: 'briefcase', label: ['Deneyim', 'Experience'], intro: ['Staj, yarışmalar, topluluk ve okul.', 'Internship, competitions, community, and school.'] },
   { id: 'hakkinda', icon: 'user', label: ['Hakkında', 'About'], intro: ['Kısaca ben.', 'Me, in short.'] },
   { id: 'yorumlar', icon: 'note', label: ['Yorum Bırak', 'Guestbook'], intro: ['Buraya kadar geldiysen, küçük bir iz bırakabilirsin.', 'If you’ve made it this far, feel free to leave a little note.'] },
@@ -58,6 +58,8 @@ export type Project = {
   overview: Pair
   status: Pair
   repo?: string
+  /** Where the released builds are downloaded from; only for projects that have releases. */
+  releases?: string
   /** A LinkedIn post about the project. */
   post?: string
   /** The cover. `label` marks designs, as opposed to the running app. */
@@ -70,7 +72,7 @@ export type Project = {
   system: { note?: Pair; nodes: readonly SystemNode[]; edges: readonly SystemEdge[] }
   shots?: readonly Photo[]
   /** `about` tells in a few words what you can try. */
-  demo?: { id: 'fissio' | 'yanki' | 'sezgen' | 'inu-skop' | 'notchglow' | 'bep-kopru' | 'muhurdar'; about: Pair }
+  demo?: { id: 'fissio' | 'yanki' | 'sezgen' | 'inu-skop' | 'notchglow' | 'bep-kopru' | 'muhurdar' | 'serverhelm'; about: Pair }
   team?: readonly Teammate[]
 }
 
@@ -85,8 +87,9 @@ export const projects: readonly Project[] = [
     stack: ['Go', 'Flutter', 'FastAPI', 'PaddleOCR', 'PostgreSQL'],
     caption: ['Fiş fotoğrafından ve e-faturadan harcamaları otomatik çıkaran mobil uygulama.', 'A mobile app that pulls spending out of receipt photos and e-invoices.'],
     overview: ['Fissio, çekilen fiş fotoğrafını OCR ile okuyup mağaza, tarih, toplam ve ürün kalemlerini otomatik çıkarır; harcamaları kategorilere ayırıp raporlar. E-posta ve PDF olarak gelen dijital fişleri de içe alır. Çevrimdışı çalışır ve gizliliği önceler: eşitleme kapalıyken fotoğraf cihazdan hiç çıkmaz. Go ve Gin ile yazılan backend, FastAPI üzerinde çalışan OCR servisi ve Flutter istemcisinden oluşan bir monorepo.', 'Fissio reads a receipt photo with OCR and extracts the store, date, total, and line items, then categorizes and reports spending. It also imports digital receipts that arrive by email or as PDFs. It works offline and puts privacy first: with sync turned off, photos never leave the device. It is a monorepo with a Go/Gin backend, an OCR service on FastAPI, and a Flutter client.'],
-    status: ['Aktif geliştirme: çekirdek ürün tamam, özel OCR modeli üzerinde çalışılıyor.', 'In active development: the core product is done; work continues on a custom OCR model.'],
+    status: ['v1.0.0 yayımlandı: Android APK’sı GitHub’da. Özel OCR modeli üzerinde çalışılıyor.', 'v1.0.0 is out, with an Android APK on GitHub. Work continues on a custom OCR model.'],
     repo: 'https://github.com/Mustafayildiiz/Fissio',
+    releases: 'https://github.com/Mustafayildiiz/Fissio/releases',
     image: { src: '/projects/fissio.png', light: '/projects/fissio-acik.webp', width: 1280, height: 640, alt: ['Fissio tanıtım görseli', 'Fissio banner'] },
     demo: { id: 'fissio', about: ['Bir fişi okut, bütçene işle', 'Scan a receipt into your budget'] },
     how: ['Fişin fotoğrafını çekersin ya da galeriden seçersin. Fissio mağazayı, tarihi, toplamı ve ürünleri okuyup kategorilere ayırır; kalemler toplamı tutmuyorsa kontrol etmeni ister. Kaydettiğin fiş bütçene ve aylık özetine işlenir. E-posta ile gelen faturaları da kendi adresine yönlendirip aynı yerde toplayabilirsin.', 'You take a photo of a receipt or pick one from the gallery. Fissio reads the store, date, total, and items, sorts them into categories, and asks you to check when the items don’t add up to the total. The saved receipt goes into your budget and monthly summary. You can also forward emailed invoices to your own address and keep them in the same place.'],
@@ -281,6 +284,7 @@ export const projects: readonly Project[] = [
     overview: ['NotchGlow, Windows 11 için sıfırdan Rust ile yazılan, boşta neredeyse hiç işlemci ve bellek kullanmayan bir üst notch ve alt görev çubuğu. Notch medya, odak modu, Pomodoro, sistem olayları ve toplantı geri sayımı gösterir. Animasyonlar kendi yay çözücüsüyle yalnızca hareket sırasında çizilir. Tek süreç, kurulum gerektirmeyen tek bir taşınabilir exe.', 'NotchGlow is a top notch and bottom taskbar for Windows 11, written from scratch in Rust, that uses almost no CPU or memory while idle. The notch shows media, focus mode, Pomodoro, system events, and meeting countdowns. Animations run on a custom spring solver and only render while something moves. It ships as a single process in one portable exe with no installer.'],
     status: ['v0.4.0-beta.1 yayımlandı; alt görev çubuğu geliştiriliyor.', 'v0.4.0-beta.1 is out; the bottom taskbar is in progress.'],
     repo: 'https://github.com/Mustafayildiiz/notchglow',
+    releases: 'https://github.com/Mustafayildiiz/notchglow/releases',
     image: { src: '/projects/notchglow.png', light: '/projects/notchglow-acik.webp', width: 1024, height: 512, alt: ['NotchGlow tanıtım görseli', 'NotchGlow banner'] },
     how: ['NotchGlow ekranın üstünde küçük bir hap olarak durur. Şarkı çalınca parçayı, ses değişince seviyeyi, toplantı yaklaşınca kalan süreyi gösterir ve kendiliğinden küçülür. Üzerine gelip açınca medya, sözler, Pomodoro, takvim ve dosya rafı aynı panelde durur.', 'NotchGlow sits at the top of the screen as a small pill. It shows the track when music plays, the level when you change the volume, and the time left before a meeting, then shrinks back on its own. Open it and media, lyrics, Pomodoro, calendar, and a file shelf share one panel.'],
     system: {
@@ -324,6 +328,105 @@ export const projects: readonly Project[] = [
       { src: '/projects/notchglow/raf.webp', light: '/projects/notchglow/raf-acik.webp', width: 852, height: 740, alt: ['Dosya rafı', 'File shelf'], label: design },
     ],
     demo: { id: 'notchglow', about: ['Olayları tetikle, temaları dene', 'Trigger events, switch themes'] },
+  },
+  {
+    name: 'Mühürdar', slug: 'muhurdar', icon: 'shield', state: 'active',
+    kind: ['Değişiklik ve yetki yönetimi', 'Change and access management'],
+    stack: ['Java 25', 'Spring Boot 4', 'PostgreSQL', 'Selenium', 'GitHub Actions', 'Gemini'],
+    caption: ['Kuralları kırmaya çalışan bir yapay zekâ test ajanıyla sınanan değişiklik ve yetki yönetimi sistemi.', 'A change and access management system tested by an AI agent that tries to break its rules.'],
+    overview: ['Sistem değişikliklerinin ve yetki taleplerinin açıldığı, sıralı onaydan geçtiği, uygulandığı ve denetim kaydıyla kapatıldığı bir Java web uygulaması. Yanında onay ve görevler ayrılığı kurallarını dolanmaya çalışan bir yapay zekâ test ajanı bulunur. Birim, entegrasyon, uçtan uca ve ajan testleri CI/CD hattında otomatik çalışır; hepsi geçerse uygulama imajı yayımlanır. Temel ilke: kurallar kâğıtta değil, sistemde ve testlerde kanıtlanır.', 'A Java web application where system changes and access requests are opened, pass through sequential approval, get applied, and close with an audit trail. Alongside it runs an AI test agent that tries to get around approval and separation-of-duties rules. Unit, integration, end-to-end, and agent tests run automatically in the CI/CD pipeline, and the app image is published only when they all pass. The core idea: rules are proven in the system and its tests, not on paper.'],
+    status: ['Tamamlanmaya yakın: onay akışı, yetki talepleri, vekâlet, denetim kaydı, raporlar ve yapay zekâ test ajanı çalışıyor, testler CI’da koşuyor. Sırada hata laboratuvarı ve canlı demo.', 'Nearly finished: the approval flow, access requests, delegation, audit log, reports, and the AI test agent work, and tests run in CI. The fault lab and a live demo are next.'],
+    repo: 'https://github.com/Mustafayildiiz/Muhurdar',
+    image: { src: '/projects/muhurdar/panel.webp', light: '/projects/muhurdar/panel-acik.webp', width: 1440, height: 900, alt: ['Sistem sahibi paneli: onay bekleyen kayıt', 'System owner dashboard: a record waiting for approval'] },
+    how: ['Bir çalışan yapmak istediği sistem değişikliğini ya da ihtiyaç duyduğu yetkiyi kayıt olarak açar. Kayıt sırayla yöneticiye, sistem sahibine ve risk yüksekse güvenliğe gider; kimse kendi kaydını onaylayamaz. Yanındaki yapay zekâ ajanı da bu kuralları aşmayı deneyip açık arar.', 'An employee opens a record for the system change they want to make or the access they need. It goes to the manager, then the system owner, and to security when the risk is high, and nobody can approve their own record. The AI agent next to it tries to get around these rules to find gaps.'],
+    system: {
+      note: ['Ajan yalnızca test ortamında çalışır', 'The agent only runs in the test environment'],
+      nodes: [
+        { id: 'people', label: ['Çalışan ve onaylayanlar', 'Employees and approvers'], at: [0, 0], shape: 'outside' },
+        { id: 'app', label: ['Spring Boot · Thymeleaf', 'Spring Boot · Thymeleaf'], at: [1, 0] },
+        { id: 'db', label: ['PostgreSQL', 'PostgreSQL'], at: [2, 0], shape: 'db' },
+        { id: 'ci', label: ['GitHub Actions', 'GitHub Actions'], at: [0, 1] },
+        { id: 'agent', label: ['Yapay zekâ test ajanı', 'AI test agent'], at: [1, 1] },
+        { id: 'llm', label: ['Gemini API', 'Gemini API'], at: [2, 1], shape: 'outside' },
+      ],
+      edges: [
+        { from: 'people', to: 'app', label: ['HTTPS', 'HTTPS'] },
+        { from: 'app', to: 'db', label: ['kayıtlar ve denetim', 'records and audit'] },
+        { from: 'ci', to: 'agent', label: ['çalıştırır', 'runs'] },
+        { from: 'agent', to: 'app', label: ['kuralları dener', 'tries the rules'] },
+        { from: 'agent', to: 'llm', label: ['saldırı planı', 'attack plan'], both: true },
+      ],
+    },
+    flow: {
+      steps: [
+        { title: ['Kayıt açılır', 'A record is opened'], who: ['Çalışan', 'Employee'], note: ['Sistem değişikliği ya da yetki talebi', 'A system change or an access request'] },
+        { title: ['Geri dönüş planı ve kontrol listesi tam mı?', 'Are the backout plan and checklist complete?'], no: { then: ['Onaya gönderilemez', 'It can’t be sent for approval'], to: 1 } },
+        { title: ['Yönetici ve sistem sahibi sırayla onayladı mı?', 'Did the manager and system owner approve, in order?'], note: ['Kimse kendi kaydını onaylayamaz', 'Nobody approves their own record'], no: { then: ['Gerekçeyle reddedilir, zincir yeni revizyonla baştan başlar', 'It is rejected with a reason and the chain restarts with a new revision'], to: 1 } },
+        { title: ['Risk yüksek mi?', 'Is the risk high?'], no: { then: ['Ek onay gerekmez', 'No extra approval is needed'], to: 6 } },
+        { title: ['Güvenlik de onaylar', 'Security approves too'], who: ['Güvenlik', 'Security'] },
+        { title: ['Değişiklik uygulanır, sonucu yazılır', 'The change is applied and its result recorded'], note: ['Yetki taleplerinde tanımlama otomatik yapılır', 'For access requests, the access is granted automatically'] },
+        { title: ['Kayıt kapanır', 'The record closes'], note: ['Her adım silinemeyen denetim kaydında durur', 'Every step stays in an audit log that can’t be deleted'] },
+      ],
+    },
+    shots: [
+      { src: '/projects/muhurdar/onay.webp', light: '/projects/muhurdar/onay-acik.webp', width: 1440, height: 900, alt: ['Kayıt detayı ve onay zaman çizelgesi', 'Record details and approval timeline'] },
+      { src: '/projects/muhurdar/denetim.webp', light: '/projects/muhurdar/denetim-acik.webp', width: 1440, height: 900, alt: ['Silinemeyen denetim kayıtları', 'The audit log, which cannot be deleted'] },
+      { src: '/projects/muhurdar/yeni.webp', light: '/projects/muhurdar/yeni-acik.webp', width: 1440, height: 900, alt: ['Yeni sistem değişikliği ve onay zinciri', 'A new system change and its approval chain'] },
+      { src: '/projects/muhurdar/rapor.webp', light: '/projects/muhurdar/rapor-acik.webp', width: 1440, height: 900, alt: ['Raporlar: onay süresi ve sonuç dağılımı', 'Reports: approval time and outcomes'] },
+    ],
+    demo: { id: 'muhurdar', about: ['Beş kişinin yerine geç, kuralları zorla', 'Play five people, push the rules'] },
+  },
+  {
+    name: 'ServerHelm', slug: 'serverhelm', icon: 'server', state: 'active',
+    kind: ['Mobil sunucu yönetimi', 'Mobile server management'],
+    stack: ['Go', 'Flutter', 'PostgreSQL', 'Docker'],
+    caption: ['Ev ve küçük ekip sunucularını yetki bazlı paylaşarak telefondan yöneten kumanda uygulaması.', 'A mobile control app for home and small-team servers, shared with fine-grained permissions.'],
+    overview: ['ServerHelm, ev ve küçük ekip sunucularını telefondan izleyip yetki bazlı paylaşarak yönetmeyi sağlar. Sunucudaki ajan yalnızca dışarı bağlanır ve verileri Go ile yazılan backend’e iletir. Sahip her üyeye servis servis izin verir; yönetici, operatör ve izleyici hazır ön ayarlardır. Kullanıcıya shell verilmez: uygulamadaki güvenli konsol yalnızca izinli komutları çalıştırır ve yapılan da reddedilen de denetim kaydına düşer.', 'ServerHelm lets you monitor home and small-team servers from your phone and manage them by sharing permissions. An agent on the server only connects outward and sends data to a backend written in Go. The owner grants each member permissions service by service, with admin, operator, and viewer as ready presets. Users never get a shell: the safe console in the app only runs allowed commands, and both accepted and refused actions land in the audit log.'],
+    status: ['Tamamlanmaya yakın: backend, ajan ve mobil uygulama birleştirilip uçtan uca denendi, imzalı APK GitHub’da yayımlanıyor. Sırada yayın kontrolleri ve telefonda anlık bildirim.', 'Nearly finished: the backend, agent, and mobile app are merged and tested end to end, and a signed APK is published on GitHub. Release checks and push notifications on a real phone are next.'],
+    repo: 'https://github.com/Mustafayildiiz/ServerHelm',
+    releases: 'https://github.com/Mustafayildiiz/ServerHelm/releases',
+    image: { src: '/projects/serverhelm/kapak.webp', light: '/projects/serverhelm/kapak-acik.webp', width: 1280, height: 640, alt: ['ServerHelm: genel durum, konsol ve servis ekranları', 'ServerHelm: overview, console, and service screens'], label: design },
+    demo: { id: 'serverhelm', about: ['Yetkiyi ver, reddedilen komutu tekrar dene', 'Grant a permission, retry a refused command'] },
+    how: ['Sunucuya küçük bir ajan kurulur ve telefonla QR kod okutularak eşleştirilir; paylaşmak istediğin konteyneri tek komutla eklersin. Sonrasında işlemci, bellek ve disk durumu telefondan izlenir, servisler tek dokunuşla ya da grup hâlinde başlatılıp durdurulur. Sunucu sahibi arkadaşına yalnızca belirli bir servisi yeniden başlatma izni verebilir.', 'A small agent is installed on the server and paired by scanning a QR code with the phone, and you add the container you want to share with one command. From then on you watch CPU, memory, and disk from the phone and start or stop services with one tap, one by one or as a group. The owner can let a friend restart just one particular service.'],
+    system: {
+      note: ['Kesik çizgi: anlık bildirim kodu hazır, gerçek telefonda henüz denenmedi', 'Dashed: push notifications are coded but not yet tried on a real phone'],
+      nodes: [
+        { id: 'phone', label: ['Telefon · Flutter', 'Phone · Flutter'], at: [0, 1] },
+        { id: 'push', label: ['Anlık bildirim', 'Push notification'], at: [1, 0], shape: 'outside' },
+        { id: 'api', label: ['Backend · Go', 'Backend · Go'], at: [1, 1] },
+        { id: 'db', label: ['PostgreSQL', 'PostgreSQL'], at: [1, 2], shape: 'db' },
+        { id: 'agent', label: ['Ajan · Go', 'Agent · Go'], at: [2, 1] },
+        { id: 'docker', label: ['Docker servisleri', 'Docker services'], at: [3, 1] },
+      ],
+      edges: [
+        { from: 'phone', to: 'api', label: ['HTTPS', 'HTTPS'], both: true },
+        { from: 'api', to: 'push', label: ['uyarı', 'alert'], dashed: true },
+        { from: 'push', to: 'phone', dashed: true },
+        { from: 'api', to: 'db' },
+        { from: 'agent', to: 'api', label: ['dışarı bağlanır', 'connects outward'] },
+        { from: 'agent', to: 'docker', label: ['izinli komutlar', 'allowed commands'] },
+      ],
+    },
+    flow: {
+      steps: [
+        { title: ['Sunucu QR ile eşleştirilir', 'The server is paired by QR'], who: ['Sunucu sahibi', 'Server owner'], note: ['Kod tek kullanımlık, 10 dakika geçerli', 'The code works once, for 10 minutes'] },
+        { title: ['Metrikler ve servisler iletilir', 'Metrics and services are sent'], who: ['Ajan', 'Agent'], note: ['Yalnızca dışarı bağlanır, sunucuda port açılmaz', 'It only connects outward; no port is opened on the server'] },
+        { title: ['Telefondan komut verilir', 'A command is sent from the phone'], who: ['Üye', 'Member'], note: ['Başlat, durdur, yeniden başlat ya da log iste', 'Start, stop, restart, or ask for logs'] },
+        { title: ['Üyenin bu servis için izni var mı?', 'Does the member have permission for this service?'], no: { then: ['İstek reddedilir, ajana hiç ulaşmaz', 'The request is refused and never reaches the agent'] } },
+        { title: ['Komut kuyruğa girer, ajan alır', 'The command is queued and the agent picks it up'] },
+        { title: ['Eylem izin listesinde mi?', 'Is the action on the allowlist?'], no: { then: ['Ajan komutu yürütmez', 'The agent does not run it'] } },
+        { title: ['Sonuç telefona döner', 'The result comes back to the phone'], note: ['Kim, ne zaman, ne yaptı: denetim kaydına yazılır', 'Who did what and when goes into the audit log'] },
+      ],
+    },
+    shots: [
+      { src: '/projects/serverhelm/genel.webp', light: '/projects/serverhelm/genel-acik.webp', width: 720, height: 1600, alt: ['Genel durum ve açık uyarılar', 'Overview and open alerts'], label: design },
+      { src: '/projects/serverhelm/sunucular.webp', width: 720, height: 1600, alt: ['Sunucu listesi', 'Server list'], label: design },
+      { src: '/projects/serverhelm/servis.webp', light: '/projects/serverhelm/servis-acik.webp', width: 720, height: 1600, alt: ['Servis detayı, loglar ve komut geçmişi', 'Service details, logs, and command history'], label: design },
+      { src: '/projects/serverhelm/konsol.webp', light: '/projects/serverhelm/konsol-acik.webp', width: 720, height: 1600, alt: ['Güvenli konsol', 'The safe console'], label: design },
+      { src: '/projects/serverhelm/izin.webp', light: '/projects/serverhelm/izin-acik.webp', width: 720, height: 1600, alt: ['Üye yetkileri ve ön ayarlar', 'Member permissions and presets'], label: design },
+      { src: '/projects/serverhelm/metrik.webp', width: 720, height: 1600, alt: ['CPU, RAM ve disk grafikleri', 'CPU, RAM, and disk charts'], label: design },
+      { src: '/projects/serverhelm/denetim.webp', width: 720, height: 1600, alt: ['Denetim kaydı', 'Audit log'], label: design },
+    ],
   },
   {
     name: 'BEP-Köprü', slug: 'bep-kopru', aliases: ['bepkopru'], icon: 'route', state: 'archived',
@@ -372,102 +475,6 @@ export const projects: readonly Project[] = [
     ],
     demo: { id: 'bep-kopru', about: ['Soruyu boz, denetim yakalasın', 'Break a question, see it caught'] },
     team: [sinan, selim],
-  },
-  {
-    name: 'Mühürdar', slug: 'muhurdar', icon: 'shield', state: 'planned',
-    kind: ['Değişiklik ve yetki yönetimi', 'Change and access management'],
-    stack: ['Java 25', 'Spring Boot 4', 'PostgreSQL', 'GitHub Actions', 'Gemini'],
-    caption: ['Kuralları kırmaya çalışan bir yapay zekâ test ajanıyla sınanan değişiklik ve yetki yönetimi sistemi.', 'A change and access management system tested by an AI agent that tries to break its rules.'],
-    overview: ['Sistem değişikliklerinin ve yetki taleplerinin açıldığı, sıralı onaydan geçtiği, uygulandığı ve denetim kaydıyla kapatıldığı bir Java web uygulaması. Yanında onay ve görevler ayrılığı kurallarını dolanmaya çalışan bir yapay zekâ test ajanı bulunur. Birim, entegrasyon, uçtan uca ve ajan testleri CI/CD hattında otomatik çalışır; hepsi geçerse uygulama canlı demoya dağıtılır. Temel ilke: kurallar kâğıtta değil, sistemde ve testlerde kanıtlanır.', 'A Java web application where system changes and access requests are opened, pass through sequential approval, get applied, and close with an audit trail. Alongside it runs an AI test agent that tries to get around approval and separation-of-duties rules. Unit, integration, end-to-end, and agent tests run automatically in the CI/CD pipeline, and the app deploys to a live demo only when they all pass. The core idea: rules are proven in the system and its tests, not on paper.'],
-    status: ['Planlama: belgeler ve Figma arayüz tasarımı hazır, kodlama başlıyor.', 'Planning: documentation and the Figma UI design are ready; coding is about to start.'],
-    repo: 'https://github.com/Mustafayildiiz/Muhurdar',
-    image: { src: '/projects/muhurdar/panel.webp', light: '/projects/muhurdar/panel-acik.webp', width: 1440, height: 1025, alt: ['Yönetici paneli: onay bekleyen kayıtlar', 'Manager dashboard: records waiting for approval'], label: design },
-    how: ['Bir çalışan yapmak istediği sistem değişikliğini ya da ihtiyaç duyduğu yetkiyi kayıt olarak açacak. Kayıt sırayla yöneticiye, sistem sahibine ve risk yüksekse güvenliğe gidecek; kimse kendi kaydını onaylayamayacak. Yanındaki yapay zekâ ajanı da bu kuralları aşmayı deneyip açık arayacak.', 'An employee will open a record for the system change they want to make or the access they need. It goes to the manager, then the system owner, and to security when the risk is high, and nobody can approve their own record. The AI agent next to it will try to get around these rules to find gaps.'],
-    system: {
-      note: ['Planlanan yapı. Ajan yalnızca test ortamında çalışır, canlı demoya dokunmaz', 'Planned structure. The agent only runs in the test environment and never touches the live demo'],
-      nodes: [
-        { id: 'people', label: ['Çalışan ve onaylayanlar', 'Employees and approvers'], at: [0, 0], shape: 'outside' },
-        { id: 'app', label: ['Spring Boot · Thymeleaf', 'Spring Boot · Thymeleaf'], at: [1, 0] },
-        { id: 'db', label: ['PostgreSQL', 'PostgreSQL'], at: [2, 0], shape: 'db' },
-        { id: 'ci', label: ['GitHub Actions', 'GitHub Actions'], at: [0, 1] },
-        { id: 'agent', label: ['Yapay zekâ test ajanı', 'AI test agent'], at: [1, 1] },
-        { id: 'llm', label: ['Gemini API', 'Gemini API'], at: [2, 1], shape: 'outside' },
-      ],
-      edges: [
-        { from: 'people', to: 'app', label: ['HTTPS', 'HTTPS'] },
-        { from: 'app', to: 'db', label: ['kayıtlar ve denetim', 'records and audit'] },
-        { from: 'ci', to: 'agent', label: ['çalıştırır', 'runs'] },
-        { from: 'agent', to: 'app', label: ['kuralları dener', 'tries the rules'] },
-        { from: 'agent', to: 'llm', label: ['saldırı planı', 'attack plan'], both: true },
-      ],
-    },
-    flow: {
-      note: ['Planlanan akış; uygulama henüz kodlanmadı', 'Planned flow; the app is not coded yet'],
-      steps: [
-        { title: ['Kayıt açılır', 'A record is opened'], who: ['Çalışan', 'Employee'], note: ['Sistem değişikliği ya da yetki talebi', 'A system change or an access request'] },
-        { title: ['Geri dönüş planı ve kontrol listesi tam mı?', 'Are the backout plan and checklist complete?'], no: { then: ['Onaya gönderilemez', 'It can’t be sent for approval'], to: 1 } },
-        { title: ['Yönetici ve sistem sahibi sırayla onayladı mı?', 'Did the manager and system owner approve, in order?'], note: ['Kimse kendi kaydını onaylayamaz', 'Nobody approves their own record'], no: { then: ['Gerekçeyle reddedilir, zincir yeni revizyonla baştan başlar', 'It is rejected with a reason and the chain restarts with a new revision'], to: 1 } },
-        { title: ['Risk yüksek mi?', 'Is the risk high?'], no: { then: ['Ek onay gerekmez', 'No extra approval is needed'], to: 6 } },
-        { title: ['Güvenlik de onaylar', 'Security approves too'], who: ['Güvenlik', 'Security'] },
-        { title: ['Değişiklik uygulanır, sonucu yazılır', 'The change is applied and its result recorded'], note: ['Yetki taleplerinde tanımlama otomatik yapılır', 'For access requests, the access is granted automatically'] },
-        { title: ['Kayıt kapanır', 'The record closes'], note: ['Her adım silinemeyen denetim kaydında durur', 'Every step stays in an audit log that can’t be deleted'] },
-      ],
-    },
-    shots: [
-      { src: '/projects/muhurdar/onay.webp', light: '/projects/muhurdar/onay-acik.webp', width: 1440, height: 1024, alt: ['Kayıt detayı ve onay zaman çizelgesi', 'Record details and approval timeline'], label: design },
-      { src: '/projects/muhurdar/denetim.webp', light: '/projects/muhurdar/denetim-acik.webp', width: 1440, height: 1024, alt: ['Denetim kaydı: eski ve yeni değer farkı', 'Audit entry: old and new values compared'], label: design },
-      { src: '/projects/muhurdar/yeni.webp', light: '/projects/muhurdar/yeni-acik.webp', width: 1440, height: 1398, alt: ['Eksik geri dönüş planı onaya gönderilemiyor', 'A record without a backout plan can’t be submitted'], label: design },
-    ],
-    demo: { id: 'muhurdar', about: ['Beş kişinin yerine geç, kuralları zorla', 'Play five people, push the rules'] },
-  },
-  {
-    name: 'ServerHelm', slug: 'serverhelm', icon: 'server', state: 'planned',
-    kind: ['Mobil sunucu yönetimi', 'Mobile server management'],
-    stack: ['Go', 'Flutter', 'PostgreSQL', 'Docker'],
-    caption: ['Ev ve küçük ekip sunucularını yetki bazlı paylaşarak mobilden yöneten, yapay zekâ destekli kumanda uygulaması.', 'An AI-assisted mobile control app for home and small-team servers, shared with fine-grained permissions.'],
-    overview: ['ServerHelm, ev ve küçük ekip sunucularını mobilden izleyip yetki bazlı paylaşarak yönetmeyi sağlar. Sunucudaki ajan verileri bulut backend’ine iletir; sahip, yönetici, operatör ve izleyici rolleriyle servis bazlı yetkilendirme yapılır. Kullanıcıya shell verilmez, ajan yalnızca dışarı bağlanır ve her eylem denetim kaydına düşer.', 'ServerHelm lets you monitor home and small-team servers from your phone and manage them with permission-based sharing. An agent on the server sends data to a cloud backend, and access is granted per service through owner, admin, operator, and viewer roles. Users never get a shell, the agent only makes outbound connections, and every action lands in an audit log.'],
-    status: ['Planlama: dokümantasyon ve mobil arayüz tasarımı tamam, geliştirme başlıyor.', 'Planning: documentation and the mobile UI design are done; development is starting.'],
-    repo: 'https://github.com/Mustafayildiiz/ServerHelm',
-    how: ['Sunucuya küçük bir ajan kurulacak ve telefonla QR kod okutularak eşleştirilecek. Sonrasında işlemci, bellek ve disk durumu telefondan izlenecek, servisler tek dokunuşla başlatılıp durdurulacak. Sunucu sahibi arkadaşına yalnızca belirli bir servisi yeniden başlatma izni verebilecek.', 'A small agent will be installed on the server and paired by scanning a QR code with the phone. From then on you’ll watch CPU, memory, and disk from the phone and start or stop services with one tap. The owner will be able to let a friend restart just one particular service.'],
-    system: {
-      note: ['Planlanan yapı', 'Planned structure'],
-      nodes: [
-        { id: 'phone', label: ['Telefon · Flutter', 'Phone · Flutter'], at: [0, 1] },
-        { id: 'push', label: ['Anlık bildirim', 'Push notification'], at: [1, 0], shape: 'outside' },
-        { id: 'api', label: ['Bulut backend · Go', 'Cloud backend · Go'], at: [1, 1] },
-        { id: 'db', label: ['PostgreSQL', 'PostgreSQL'], at: [1, 2], shape: 'db' },
-        { id: 'ai', label: ['Yapay zekâ servisi', 'AI service'], at: [2, 0], shape: 'outside' },
-        { id: 'agent', label: ['Ajan · Go', 'Agent · Go'], at: [2, 1] },
-        { id: 'docker', label: ['Docker servisleri', 'Docker services'], at: [3, 1] },
-      ],
-      edges: [
-        { from: 'phone', to: 'api', label: ['HTTPS', 'HTTPS'], both: true },
-        { from: 'api', to: 'push', label: ['uyarı', 'alert'] },
-        { from: 'push', to: 'phone' },
-        { from: 'api', to: 'db' },
-        { from: 'api', to: 'ai', label: ['özet', 'summary'] },
-        { from: 'agent', to: 'api', label: ['dışarı bağlanır', 'connects outward'] },
-        { from: 'agent', to: 'docker', label: ['izinli komutlar', 'allowed commands'] },
-      ],
-    },
-    flow: {
-      note: ['Planlanan akış; uygulama henüz geliştirilmedi', 'Planned flow; the app is not built yet'],
-      steps: [
-        { title: ['Sunucu QR ile eşleştirilir', 'The server is paired by QR'], who: ['Sunucu sahibi', 'Server owner'], note: ['Kod tek kullanımlık, 10 dakika geçerli', 'The code works once, for 10 minutes'] },
-        { title: ['Metrikler ve servisler iletilir', 'Metrics and services are sent'], who: ['Ajan', 'Agent'], note: ['Yalnızca dışarı bağlanır, sunucuda port açılmaz', 'It only connects outward; no port is opened on the server'] },
-        { title: ['Telefondan komut verilir', 'A command is sent from the phone'], who: ['Üye', 'Member'], note: ['Başlat, durdur, yeniden başlat ya da log iste', 'Start, stop, restart, or ask for logs'] },
-        { title: ['Rolü ve servis izni yetiyor mu?', 'Do the role and service permission allow it?'], no: { then: ['İstek reddedilir, ajana hiç ulaşmaz', 'The request is refused and never reaches the agent'] } },
-        { title: ['Komut kuyruğa girer, ajan alır', 'The command is queued and the agent picks it up'] },
-        { title: ['Eylem izin listesinde mi?', 'Is the action on the allowlist?'], no: { then: ['Ajan komutu yürütmez', 'The agent does not run it'] } },
-        { title: ['Sonuç telefona döner', 'The result comes back to the phone'], note: ['Kim, ne zaman, ne yaptı: denetim kaydına yazılır', 'Who did what and when goes into the audit log'] },
-      ],
-    },
-    shots: [
-      { src: '/projects/serverhelm/genel.webp', light: '/projects/serverhelm/genel-acik.webp', width: 720, height: 1600, alt: ['Genel durum ve açık uyarılar', 'Overview and open alerts'], label: design },
-      { src: '/projects/serverhelm/servis.webp', light: '/projects/serverhelm/servis-acik.webp', width: 720, height: 1600, alt: ['Servis detayı ve loglar', 'Service details and logs'], label: design },
-      { src: '/projects/serverhelm/izin.webp', width: 720, height: 1600, alt: ['Servis bazlı izinler', 'Per-service permissions'], label: design },
-      { src: '/projects/serverhelm/metrik.webp', width: 720, height: 1600, alt: ['CPU, RAM ve disk grafikleri', 'CPU, RAM, and disk charts'], label: design },
-    ],
   },
   {
     name: 'OKUR', slug: 'okur', icon: 'file', state: 'archived',
@@ -708,13 +715,13 @@ const skillGroup = (icon: string, label: Pair, summary: Pair, skills: readonly S
 
 export const techStack: readonly SkillGroup[] = [
   skillGroup('database', ['Backend', 'Backend'], ['Uygulamaların API, veri ve yetki tarafı.', 'The API, data, and access side of my apps.'], [
-    { name: 'Go', note: ['Fissio’nun backend’i Go ile yazıldı.', 'Fissio’s backend is written in Go.'], projects: ['fissio'] },
+    { name: 'Go', note: ['Fissio ve ServerHelm’in backend’i Go ile yazıldı; ServerHelm’in sunucu ajanı da.', 'The backends of Fissio and ServerHelm are written in Go, and so is ServerHelm’s server agent.'], projects: ['fissio', 'serverhelm'] },
     { name: 'Gin', note: ['Fissio API’sinin web çatısı.', 'The web framework behind Fissio’s API.'], projects: ['fissio'] },
-    { name: 'Java', note: ['Takvim uygulamam TakvimApp ve ekip projemiz İNÜ-SKOP’un backend’i.', 'My calendar app TakvimApp, and the backend of our team project İNÜ-SKOP.'], projects: ['inu-skop', 'takvimapp'] },
-    { name: 'Spring Boot', note: ['Java projelerimin çatısı: TakvimApp ve İNÜ-SKOP.', 'The framework of my Java projects: TakvimApp and İNÜ-SKOP.'], projects: ['inu-skop', 'takvimapp'] },
-    { name: 'Spring Security', note: ['Aynı iki projede giriş ve yetkilendirme.', 'Sign-in and authorization in the same two projects.'], projects: ['inu-skop', 'takvimapp'] },
+    { name: 'Java', note: ['TakvimApp, Mühürdar ve ekip projemiz İNÜ-SKOP’un backend’i.', 'TakvimApp, Mühürdar, and the backend of our team project İNÜ-SKOP.'], projects: ['inu-skop', 'takvimapp', 'muhurdar'] },
+    { name: 'Spring Boot', note: ['Java projelerimin çatısı: TakvimApp, İNÜ-SKOP ve Mühürdar.', 'The framework of my Java projects: TakvimApp, İNÜ-SKOP, and Mühürdar.'], projects: ['inu-skop', 'takvimapp', 'muhurdar'] },
+    { name: 'Spring Security', note: ['Aynı üç projede giriş ve yetkilendirme.', 'Sign-in and authorization in the same three projects.'], projects: ['inu-skop', 'takvimapp', 'muhurdar'] },
     { name: 'FastAPI', note: ['Fissio’nun OCR servisi, Sezgen’in paneli, Yankı’nın REST API’si ve BEP-Köprü’nün backend’i.', 'Fissio’s OCR service, Sezgen’s dashboard, Yankı’s REST API, and BEP-Köprü’s backend.'], projects: ['fissio', 'sezgen', 'yanki', 'bep-kopru'] },
-    { name: 'PostgreSQL', note: ['Fissio ve İNÜ-SKOP’un veritabanı.', 'The database of Fissio and İNÜ-SKOP.'], projects: ['fissio', 'inu-skop'] },
+    { name: 'PostgreSQL', note: ['Fissio, İNÜ-SKOP, Mühürdar ve ServerHelm’in veritabanı.', 'The database of Fissio, İNÜ-SKOP, Mühürdar, and ServerHelm.'], projects: ['fissio', 'inu-skop', 'muhurdar', 'serverhelm'] },
     { name: 'SQLite', note: ['Yankı ve BEP-Köprü kayıtlarını burada tutuyor.', 'Where Yankı and BEP-Köprü keep their records.'], projects: ['yanki', 'bep-kopru'] },
     { name: 'MySQL', note: ['TakvimApp’in veritabanı.', 'TakvimApp’s database.'], projects: ['takvimapp'] },
   ]),
@@ -729,8 +736,8 @@ export const techStack: readonly SkillGroup[] = [
     { name: 'TensorFlow', note: ['Keras ile derin öğrenme çalışmalarım: görüntü sınıflandırma, duygu analizi ve Türkçe metin üretimi.', 'My deep learning exercises with Keras: image classification, sentiment analysis, and Turkish text generation.'], links: [{ label: 'CNN', url: 'https://github.com/Mustafayildiiz/YMG3' }, { label: 'RNN', url: 'https://github.com/Mustafayildiiz/RNN-duygu-analizi' }, { label: 'LSTM', url: 'https://github.com/Mustafayildiiz/LSTM-Turkish-Text-Generator' }] },
   ]),
   skillGroup('layers', ['Mobil & Arayüz', 'Mobile & UI'], ['Kullanıcının gördüğü ve dokunduğu taraf.', 'The side people see and touch.'], [
-    { name: 'Flutter', note: ['Fissio’nun mobil uygulaması ve İNÜ-SKOP’un web arayüzü.', 'Fissio’s mobile app and İNÜ-SKOP’s web interface.'], projects: ['fissio', 'inu-skop'] },
-    { name: 'Dart', note: ['Flutter projelerimin dili.', 'The language of my Flutter projects.'], projects: ['fissio', 'inu-skop'] },
+    { name: 'Flutter', note: ['Fissio ve ServerHelm’in mobil uygulamaları, İNÜ-SKOP’un web arayüzü.', 'The mobile apps of Fissio and ServerHelm, and İNÜ-SKOP’s web interface.'], projects: ['fissio', 'inu-skop', 'serverhelm'] },
+    { name: 'Dart', note: ['Flutter projelerimin dili.', 'The language of my Flutter projects.'], projects: ['fissio', 'inu-skop', 'serverhelm'] },
     { name: 'Riverpod', note: ['İNÜ-SKOP istemcisinde durum yönetimi.', 'State management in the İNÜ-SKOP client.'], projects: ['inu-skop'] },
     { name: 'Next.js', note: ['BEP-Köprü’nün web arayüzü ve şu an gezdiğin site.', 'BEP-Köprü’s web interface, and the site you’re on now.'], projects: ['bep-kopru'] },
     { name: 'Streamlit', note: ['Yankı’nın denetim arayüzü.', 'Yankı’s auditing interface.'], projects: ['yanki'] },
@@ -743,8 +750,8 @@ export const techStack: readonly SkillGroup[] = [
     { name: 'Win32 / WinRT', note: ['Medya, pencere ve sistem olayları için Windows ile konuştuğu yer.', 'How it talks to Windows about media, windows, and system events.'], projects: ['notchglow'] },
   ]),
   skillGroup('terminal', ['Test & Altyapı', 'Testing & Infra'], ['Projeyi kendi bilgisayarım dışında da çalışır hâlde tutmak için.', 'To keep projects running somewhere other than my own computer.'], [
-    { name: 'Docker', note: ['Servisleri her ortamda aynı şekilde çalıştırmak için.', 'To run services the same way everywhere.'], projects: ['fissio', 'sezgen', 'yanki', 'inu-skop', 'bep-kopru', 'takvimapp'] },
-    { name: 'GitHub Actions', note: ['Projelerimin otomatik test ve derleme hattı.', 'The automated test and build pipeline of my projects.'], projects: ['fissio', 'sezgen', 'yanki', 'inu-skop'] },
+    { name: 'Docker', note: ['Servisleri her ortamda aynı şekilde çalıştırmak için.', 'To run services the same way everywhere.'], projects: ['fissio', 'sezgen', 'yanki', 'inu-skop', 'bep-kopru', 'takvimapp', 'muhurdar', 'serverhelm'] },
+    { name: 'GitHub Actions', note: ['Projelerimin otomatik test ve derleme hattı.', 'The automated test and build pipeline of my projects.'], projects: ['fissio', 'sezgen', 'yanki', 'inu-skop', 'muhurdar', 'serverhelm'] },
     { name: 'Playwright', note: ['Yankı sayfaları gerçek bir tarayıcıda bununla açıyor ve klavyeyle geziyor.', 'Yankı uses it to open pages in a real browser and move through them by keyboard.'], projects: ['yanki'] },
     { name: 'axe-core', note: ['Yankı’nın WCAG 2.2 kural denetimi.', 'Yankı’s WCAG 2.2 rule checks.'], projects: ['yanki'] },
     { name: 'pytest', note: ['Yankı’nın ve Fissio’nun Python tarafının testleri.', 'Tests for Yankı and the Python side of Fissio.'], projects: ['yanki', 'fissio'] },
@@ -798,10 +805,10 @@ export const assistant = {
   },
 } as const
 
-/** Arka plan sahneleri: her tema kendi listesini sırayla gezer. Yeni fotoğraf için dosyayı public/portfolio/ altına koyup listeye ekle. */
+/** Arka plan sahneleri: her tema kendi listesini sırayla gezer. Yeni görsel için dosyayı public/portfolio/ altına koyup listeye ekle. */
 export const landscapes = {
-  dark: ['/portfolio/golden-twilight.webp', '/portfolio/violet-dusk.webp', '/portfolio/starry-night.webp'],
-  light: ['/portfolio/alpine-day.webp', '/portfolio/misty-morning.webp', '/portfolio/rose-dawn.webp'],
+  dark: ['/portfolio/ay-isigi.webp', '/portfolio/kutup-isiklari.webp', '/portfolio/kor-aksam.webp'],
+  light: ['/portfolio/sisli-vadi.webp', '/portfolio/berrak-gol.webp', '/portfolio/gul-safak.webp'],
 } as const
 /** Arka planın kaç saniyede bir değişeceği. */
 export const landscapeSeconds = 30

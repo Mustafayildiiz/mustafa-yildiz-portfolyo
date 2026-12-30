@@ -54,6 +54,7 @@ const paths: Record<string, ReactNode> = {
   left: <path d="m14 6-6 6 6 6"/>,
   right: <path d="m10 6 6 6-6 6"/>,
   down: <path d="m6 9 6 6 6-6"/>,
+  download: <path d="M12 4v10m-4-4 4 4 4-4M5 19h14"/>,
   up: <path d="M12 19V5m-6 6 6-6 6 6"/>,
   panel: <><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M9 5v14"/></>,
   sun: <><circle cx="12" cy="12" r="3.8"/><path d="M12 2.8v2m0 14.4v2M2.8 12h2m14.4 0h2M5.5 5.5l1.4 1.4m10.2 10.2 1.4 1.4m0-13-1.4 1.4M6.9 17.1l-1.4 1.4"/></>,
@@ -77,6 +78,8 @@ const paths: Record<string, ReactNode> = {
   notch: <><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M9 4.5h6v1a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 5.5zM8.5 20.5h7M12 17v3.5"/></>,
   shield: <><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></>,
   trophy: <><path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0zM12 13.5V17m-3.5 3h7m-5.5 0 .5-3h3l.5 3"/><path d="M7.5 5.5H4.5c0 3 1 4.8 3.4 5M16.5 5.5h3c0 3-1 4.8-3.4 5"/></>,
+  home: <path d="M4 11 12 4l8 7M6 9.5V20h4.5v-5h3v5H18V9.5"/>,
+  bell: <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/>,
   server: <><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01M12 7.5h4M12 16.5h4"/></>,
 }
 
@@ -154,6 +157,7 @@ function ProjectCard({ project, language, compact, go, onPreview }: { project: P
       {detail && project.repo && <RepoCommits repo={project.repo} language={language}/>}
       <div className="relative flex flex-wrap items-center gap-2">
         <a href={routeHref(projectPath(project))} onClick={event => follow(event, projectPath(project), go)} className={chatButton}><span className="inline-flex items-center gap-2">{text(language, ['Sayfayı aç', 'Open page'])}<Icon name="right"/></span></a>
+        {project.releases && <a href={project.releases} target="_blank" rel="noreferrer" className={chatButton}><span className="inline-flex items-center gap-2"><Icon name="download"/>{text(language, ['Sürümler', 'Releases'])}</span></a>}
         {onPreview && <button type="button" className={chatButton} onClick={() => onPreview(project)}><span className="inline-flex items-center gap-2"><Icon name="eye"/>{text(language, ['Önizle', 'Preview'])}</span></button>}
       </div>
     </section>
@@ -172,13 +176,13 @@ function ProjectCard({ project, language, compact, go, onPreview }: { project: P
 
 function ProjectGallery({ language, go, onPreview }: { language: Language; go: (id: string) => void; onPreview: (item: Project) => void }) {
   const [filter, setFilter] = useState(0)
-  const filters = [{ id: null, label: ['Tümü', 'All'] }, ...projectStates] as const
+  const filters = [{ id: null, label: ['Tümü', 'All'] as const }, ...projectStates.filter(state => projects.some(item => item.state === state.id))]
   const items = projects.filter(item => filter === 0 || item.state === filters[filter].id)
   return <>
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div role="group" aria-label={language === 'tr' ? 'Projeleri filtrele' : 'Filter projects'} className="glass w-full max-w-100 rounded-2xl p-1">
-        <div className="relative grid grid-cols-4">
-          <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1/4 rounded-xl border border-line bg-hover shadow-sm transition-transform duration-[300ms] ease-glide" style={{ transform: `translateX(${filter * 100}%)` }}/>
+        <div className="relative grid grid-flow-col auto-cols-fr">
+          <span aria-hidden="true" className="absolute inset-y-0 left-0 rounded-xl border border-line bg-hover shadow-sm transition-transform duration-[300ms] ease-glide" style={{ width: `${100 / filters.length}%`, transform: `translateX(${filter * 100}%)` }}/>
           {filters.map((item, index) => <button type="button" key={index} aria-pressed={filter === index} onClick={() => setFilter(index)} className={`tactile relative min-h-11 rounded-xl px-1 text-sm font-semibold ${filter === index ? 'text-ink' : 'text-sub hover:text-ink'}`}>{text(language, item.label)}</button>)}
         </div>
       </div>
@@ -673,7 +677,7 @@ export default function App() {
         <SidebarNavigation current={route} label={t('Ana menü', 'Main navigation')}>
           {pages.slice(1).map(item => <a data-nav-row={item.icon} key={item.id} href={routeHref(item.id)} onClick={event => follow(event, item.id, go)} aria-current={route === item.id ? 'page' : undefined} className={sidebarRow}><Icon name={item.icon}/><span data-nav-label>{title(item.label)}</span></a>)}
           <div className="mx-2 mt-2 border-t border-line"/>
-          {projectStates.map(({ id: state, group }) => <section className="mb-1" key={state}>
+          {projectStates.filter(({ id }) => projects.some(item => item.state === id)).map(({ id: state, group }) => <section className="mb-1" key={state}>
             <div className="flex min-h-11 items-center justify-between pl-3">
               <h2 className="cursor-default text-sm font-medium text-quiet">{title(group)}</h2>
               {state === 'active' && <a href={routeHref('projeler')} onClick={event => follow(event, 'projeler', go)} className={`${iconButton} group`} aria-label={t('Tüm projeler', 'All projects')} title={t('Tüm projeler', 'All projects')}><Icon name="external" className={arrow}/></a>}
@@ -926,7 +930,7 @@ export default function App() {
         const count = items.length
         const summary = { all: say(`${count} proje`, `${count} projects`), active: say(`${count} aktif proje`, `${count} active projects`), planned: say(`${count} planlanan proje`, `${count} planned projects`), archived: say(`Arşivde ${count} proje`, `${count} archived projects`) }[action.filter]
         return <section className="grid min-w-0 gap-3">
-          <h3 className="font-semibold">{summary}</h3>
+          <h3 className="font-semibold">{count ? summary : say('Şu an bu durumda bir proje yok.', 'There is no project in this state right now.')}</h3>
           {turn.model !== 'Quick' && <p className="text-sm leading-relaxed text-sub">{text(lang, pages[1].intro)}</p>}
           <div className="grid min-w-0 gap-3 @min-[680px]:grid-cols-2">{items.map(item => <ProjectCard key={item.slug} project={item} language={lang} compact="summary" go={go} onPreview={setQuickProject}/>)}</div>
           {jumpChip(pages[1].id, say('Projeler sayfasını aç', 'Open the Projects page'))}
@@ -1131,7 +1135,7 @@ export default function App() {
             <div className="mb-7"><div className="breadcrumb-arrival mb-4 w-fit max-w-full font-mono text-sm text-quiet">~/{language === 'tr' ? 'projeler' : 'projects'}/{project.slug}</div>
               <div className="flex flex-wrap items-center gap-3 text-sm text-sub"><span className="glass inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs"><Dot state={project.state}/>{status(project.state)}</span>{title(project.kind)}</div>
               <h1 className={`heading-arrival mt-3 ${heading}`}>{project.name}</h1><p className="mt-3 text-[15px] text-sub">{title(project.caption)}</p>
-              <div className="mt-6 flex flex-wrap gap-2">{project.repo && <a {...magnetic} href={project.repo} target="_blank" rel="noreferrer" className={`${control} magnetic !bg-ink !text-canvas`}><span className="magnetic-content inline-flex items-center gap-2"><Icon name="github" size={16}/>{t('GitHub’da incele', 'View on GitHub')}<Icon name="external" size={16}/></span></a>}{project.post && <a href={project.post} target="_blank" rel="noreferrer" className={control}><Icon name="linkedin" size={16}/>{t('LinkedIn gönderisi', 'LinkedIn post')}<Icon name="external" size={16}/></a>}<button className={control} onClick={() => ask(t(`${project.name} hakkında bilgi ver.`, `Tell me about ${project.name}.`))}><Icon name="spark" size={16}/>{askLabel}</button></div>
+              <div className="mt-6 flex flex-wrap gap-2">{project.repo && <a {...magnetic} href={project.repo} target="_blank" rel="noreferrer" className={`${control} magnetic !bg-ink !text-canvas`}><span className="magnetic-content inline-flex items-center gap-2"><Icon name="github" size={16}/>{t('GitHub’da incele', 'View on GitHub')}<Icon name="external" size={16}/></span></a>}{project.releases && <a href={project.releases} target="_blank" rel="noreferrer" className={control}><Icon name="download" size={16}/>{t('Sürümleri indir', 'Download releases')}<Icon name="external" size={16}/></a>}{project.post && <a href={project.post} target="_blank" rel="noreferrer" className={control}><Icon name="linkedin" size={16}/>{t('LinkedIn gönderisi', 'LinkedIn post')}<Icon name="external" size={16}/></a>}<button className={control} onClick={() => ask(t(`${project.name} hakkında bilgi ver.`, `Tell me about ${project.name}.`))}><Icon name="spark" size={16}/>{askLabel}</button></div>
             </div>
             <Reveal><div className="glass rounded-3xl p-2.5 sm:p-3">{project.image
               ? <button type="button" className="block w-full cursor-zoom-in rounded-xl" aria-label={`${title(project.image.alt)} · ${t('Büyüt', 'Enlarge')}`} onClick={() => setGallery({ title: project.name, photos: projectScreens(project, theme === 'light'), index: 0 })}><Preview project={project} large language={language}/></button>
@@ -1192,7 +1196,7 @@ export default function App() {
       </div>
       <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6"><ProfileContent item={browserItem} language={language} avatar={<Avatar className="size-12"/>} icon={name => <Icon name={name}/>}/></div>
     </Modal>}
-    {quickProject?.demo && <DemoWindow project={quickProject} language={language} light={theme === 'light'} onClose={() => setQuickProject(null)}><div className="px-4 pb-5 sm:px-1 sm:pt-3 sm:pb-1"><a href={routeHref(projectPath(quickProject))} className={control} onClick={event => follow(event, projectPath(quickProject), go)}>{t('Projenin tamamı', 'View full project')}<Icon name="right"/></a></div></DemoWindow>}
+    {quickProject?.demo && <DemoWindow project={quickProject} language={language} light={theme === 'light'} onClose={() => setQuickProject(null)}><div className="flex flex-wrap gap-2 px-4 pb-5 sm:px-1 sm:pt-3 sm:pb-1"><a href={routeHref(projectPath(quickProject))} className={control} onClick={event => follow(event, projectPath(quickProject), go)}>{t('Projenin tamamı', 'View full project')}<Icon name="right"/></a>{quickProject.releases && <a href={quickProject.releases} target="_blank" rel="noreferrer" className={control}><Icon name="download"/>{t('Sürümleri indir', 'Download releases')}<Icon name="external"/></a>}</div></DemoWindow>}
     {quickProject && !quickProject.demo && <Modal windowed label={`${quickProject.name} · ${t('Önizleme', 'Preview')}`} onClose={() => setQuickProject(null)}>
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line py-2 pr-2 pl-5"><div><p className="text-sm text-sub">{title(quickProject.kind)}</p><h2 className="text-xl font-semibold tracking-tight">{quickProject.name}</h2></div><button autoFocus className={iconButton} type="button" aria-label={closeLabel} onClick={() => setQuickProject(null)}><Icon name="close"/></button></div>
       <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5"><Preview project={quickProject} large language={language}/><p className="text-sm leading-relaxed text-sub">{title(quickProject.overview)}</p><Tags items={quickProject.stack}/><a href={routeHref(projectPath(quickProject))} className={control} onClick={event => follow(event, projectPath(quickProject), go)}>{t('Projenin tamamı', 'View full project')}<Icon name="right"/></a></div>

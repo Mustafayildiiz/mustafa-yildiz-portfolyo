@@ -93,7 +93,7 @@ export default function FissioDemo({ language, light, icon }: DemoProps) {
 
   return <AppFrame app="fissio" light={light} below={<button type="button" className={small} onClick={restart}>{t('Baştan başla', 'Start over')}</button>}
     header={<div className="flex items-center gap-2.5 px-4 pt-4 sm:px-5"><span aria-hidden="true" className="grid size-8 place-items-center rounded-[9px] bg-(--accent) text-white">{icon('receipt')}</span><span className="text-lg font-extrabold tracking-tight">Fissio</span><span aria-hidden="true" className="ml-auto grid size-8 place-items-center rounded-full bg-hover text-sm font-bold">K</span></div>}
-    footer={<nav aria-label={t('Fissio ekranları', 'Fissio screens')} className="sticky bottom-0 z-10 sm:-bottom-4 flex items-center justify-center gap-6 border-t border-line bg-canvas px-4 py-1.5">{nav('summary', t('Özet', 'Summary'), 'activity')}<button type="button" aria-label={t('Yeni fiş', 'New receipt')} aria-pressed={tab === 'add'} onClick={openAdd} className="tactile grid size-13 place-items-center rounded-full bg-(--accent) text-(--on-accent) shadow-[0_6px_18px_#d82b1059]">{icon('plus')}</button>{nav('receipts', t('Fişler', 'Receipts'), 'receipt')}</nav>}>
+    footer={<nav aria-label={t('Fissio ekranları', 'Fissio screens')} className="max-sm:sticky max-sm:bottom-0 z-10 flex shrink-0 items-center justify-center gap-6 border-t border-line bg-canvas px-4 py-1.5">{nav('summary', t('Özet', 'Summary'), 'activity')}<button type="button" aria-label={t('Yeni fiş', 'New receipt')} aria-pressed={tab === 'add'} onClick={openAdd} className="tactile grid size-13 place-items-center rounded-full bg-(--accent) text-(--on-accent) shadow-[0_6px_18px_#d82b1059]">{icon('plus')}</button>{nav('receipts', t('Fişler', 'Receipts'), 'receipt')}</nav>}>
     <div className="grid gap-5">
     <h3 ref={summary} tabIndex={-1} className={heading}>{tab === 'add' ? t('Yeni fiş', 'New receipt') : tab === 'summary' ? t('Özet', 'Summary') : t('Fişler', 'Receipts')}</h3>
 
@@ -101,27 +101,27 @@ export default function FissioDemo({ language, light, icon }: DemoProps) {
 
     {tab === 'add' && <>
       <fieldset><legend className={`mb-2 ${label}`}>{t('Hangi fişi ekleyelim?', 'Which receipt should we add?')}</legend>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{samples.map(item => <button key={item.id} type="button" aria-pressed={sample.id === item.id} disabled={stage === 'reading'} onClick={() => choose(item)} className={`${picked(sample.id === item.id)} min-w-0 !items-start`}><span aria-hidden="true" className="mt-0.5">{icon(item.kind === 'digital' ? 'mail' : 'receipt')}</span><span className="min-w-0"><span className="block truncate">{item.merchant}</span><span className="block text-sub">{item.kind === 'digital' ? t('E-fatura', 'E-invoice') : t('Fotoğraf', 'Photo')} · {money(item.total)}</span></span></button>)}</div>
+        <div className="grid grid-cols-2 gap-2">{samples.map(item => <button key={item.id} type="button" aria-pressed={sample.id === item.id} disabled={stage === 'reading'} onClick={() => choose(item)} className={`${picked(sample.id === item.id)} min-w-0 !items-start`}><span aria-hidden="true" className="mt-0.5">{icon(item.kind === 'digital' ? 'mail' : 'receipt')}</span><span className="min-w-0"><span className="block truncate">{item.merchant}</span><span className="block text-sub">{item.kind === 'digital' ? t('E-fatura', 'E-invoice') : t('Fotoğraf', 'Photo')} · {money(item.total)}</span></span></button>)}</div>
       </fieldset>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <div className="contents lg:grid lg:gap-4">
+      <div className="grid items-start gap-5">
+        <div className="contents">
           <div className="relative mx-auto w-full max-w-[300px] overflow-hidden bg-[#fbfaf6] px-5 py-6 font-mono text-[13px] leading-6 text-[#26241f] shadow-[0_10px_30px_#0003]" role="group" aria-label={t('Fişin kendisi', 'The receipt itself')}>
             <p lang="tr" className="text-center text-sm font-bold uppercase">{sample.merchant}</p><p className="text-center text-xs">{sample.date}{sample.documentNo && <><br/>{sample.documentNo}</>}</p>
             <ul className="mt-3 border-y border-dashed border-[#a8a499] py-2">{sample.lines.map(line => <li key={line.name} className={`flex justify-between gap-3 ${line.unread ? 'opacity-45 blur-[.6px]' : ''}`}><span className="min-w-0">{line.name}</span><span className="shrink-0">{(line.amount / 100).toFixed(2).replace('.', ',')}</span></li>)}</ul>
             <p className="mt-2 flex justify-between text-base font-bold"><span>{t('TOPLAM', 'TOTAL')}</span><span>{money(sample.total)}</span></p>
             {stage === 'reading' && <span aria-hidden="true" className="receipt-scan absolute inset-x-0 h-12 border-b-2 border-(--accent) bg-gradient-to-b from-transparent to-[#ee301333]"/>}
           </div>
-          <div className={`${box} grid gap-1 p-4 max-lg:order-1`}>
+          <div className={`${box} grid gap-1 p-4 order-1`}>
             <Switch on={online} onChange={value => connect(value, sync)} label={t('İnternet bağlantısı', 'Internet connection')}/>
             <Switch on={sync} onChange={value => connect(online, value)} label={t('Bulut eşitleme', 'Cloud sync')}/>
             <p className="mt-1 text-sm leading-relaxed text-sub">{text(language, engineText[engine])}</p>
           </div>
         </div>
 
-        <section aria-label={t('Okunan fiş', 'Receipt as read')} className={`${box} min-w-0 p-4 sm:p-5`}>
+        <section aria-label={t('Okunan fiş', 'Receipt as read')} className={`${box} min-w-0 p-4`}>
           {stage !== 'review'
-            ? <div className="grid min-h-28 place-content-center lg:min-h-60 justify-items-center gap-4 text-center">
+            ? <div className="grid min-h-28 place-content-center justify-items-center gap-4 text-center">
               <p role="status" className="max-w-80 text-sm leading-relaxed text-sub">{stage === 'reading' ? t('Mağaza, tarih, toplam ve kalemler okunuyor…', 'Reading the store, date, total, and items…') : t('Uygulama fişi okuyup kalemleri buraya yazacak.', 'The app reads the receipt and lists its items here.')}</p>
               <button type="button" className={main} disabled={stage === 'reading'} onClick={() => { setNotes([]); setStage('reading') }}>{icon('target')}{stage === 'reading' ? t('Okunuyor', 'Reading') : t('Fişi okut', 'Read the receipt')}</button>
             </div>
@@ -134,13 +134,13 @@ export default function FissioDemo({ language, light, icon }: DemoProps) {
                 {state.status !== 'ok' && <p className={`rounded-xl border px-3 py-2.5 text-sm leading-relaxed ${warn}`}>{t(`Kalemlerin toplamı (${money(total)}) fiş toplamından (${money(sample.total)}) farklı. Kaydedilen tutar kalemlerin toplamıdır; kontrol et.`, `The items add up to ${money(total)}, but the receipt says ${money(sample.total)}. The items’ total is what gets saved, so check it.`)}{state.suspect && ` ${t(`Fark “${state.suspect}” kaleminin tutarı kadar.`, `The gap equals the amount of “${state.suspect}”.`)}`}</p>}
               </div>
               <p className={`mt-5 ${label}`}>{t('Ürünler', 'Items')} · {rows.length}</p>
-              <ul className="mt-2 divide-y divide-line border-y border-line">{rows.map((row, i) => <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_104px_44px] items-center gap-x-2 gap-y-1.5 py-2.5 sm:grid-cols-[minmax(0,1fr)_170px_104px_44px]">
+              <ul className="mt-2 divide-y divide-line border-y border-line">{rows.map((row, i) => <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_104px_44px] items-center gap-x-2 gap-y-1.5 py-2.5">
                 {row.raw || row.name && row.id <= sample.lines.length + 1
                   ? <div className="min-w-0"><p className="text-sm font-medium">{row.name}</p>{row.raw && <p className="truncate font-mono text-xs text-sub">{row.raw}</p>}</div>
                   : <input className={field} aria-label={t(`${i + 1}. kalemin adı`, `Name of item ${i + 1}`)} placeholder={t('Ürün adı', 'Product name')} maxLength={40} value={row.name} onChange={event => edit(row.id, { name: event.target.value })}/>}
                 <input inputMode="decimal" className={`${field} text-right tabular-nums ${parseAmount(row.typed) === null ? '!border-[#ef4444]' : ''}`} aria-label={t(`${row.name || `${i + 1}. kalem`} tutarı`, `Amount of ${row.name || `item ${i + 1}`}`)} aria-invalid={parseAmount(row.typed) === null} value={row.typed} onChange={event => edit(row.id, { typed: event.target.value, amount: parseAmount(event.target.value) ?? 0 })}/>
                 <button type="button" className="tactile grid size-11 place-items-center rounded-xl text-sub hover:bg-hover hover:text-ink" aria-label={t(`${row.name || `${i + 1}. kalem`}: sil`, `Remove ${row.name || `item ${i + 1}`}`)} onClick={() => setRows(list => list.filter(item => item.id !== row.id))}>{icon('close')}</button>
-                <div className="col-span-3 flex flex-wrap items-center gap-x-2 sm:col-span-1 sm:col-start-2 sm:row-start-1"><select className={`${select} !min-h-9`} aria-label={t(`${row.name || `${i + 1}. kalem`} kategorisi`, `Category of ${row.name || `item ${i + 1}`}`)} value={row.category} onChange={event => edit(row.id, { category: event.target.value as Category, learned: false })}>{options}</select>{row.learned && <span className="text-xs text-sub">{t('Önceki düzeltmenden', 'From your earlier correction')}</span>}</div>
+                <div className="col-span-3 flex flex-wrap items-center gap-x-2"><select className={`${select} !min-h-9`} aria-label={t(`${row.name || `${i + 1}. kalem`} kategorisi`, `Category of ${row.name || `item ${i + 1}`}`)} value={row.category} onChange={event => edit(row.id, { category: event.target.value as Category, learned: false })}>{options}</select>{row.learned && <span className="text-xs text-sub">{t('Önceki düzeltmenden', 'From your earlier correction')}</span>}</div>
               </li>)}</ul>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" className={small} onClick={() => add()}>{icon('plus')}{t('Kalem ekle', 'Add an item')}</button>
@@ -153,7 +153,7 @@ export default function FissioDemo({ language, light, icon }: DemoProps) {
       </div>
     </>}
 
-    {tab === 'summary' && <div className="grid items-start gap-5 lg:grid-cols-2">
+    {tab === 'summary' && <div className="grid items-start gap-5">
       <div className="grid gap-5">
         <div><p className={label}>{t('Toplam harcama', 'Total spending')}</p>
           <p className="mt-1 text-[40px] leading-none font-extrabold tracking-tight tabular-nums">{money(spent.total)}</p>

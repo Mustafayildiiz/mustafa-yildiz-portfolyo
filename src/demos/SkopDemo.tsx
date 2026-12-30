@@ -79,10 +79,10 @@ export default function SkopDemo({ language, light, icon }: DemoProps) {
     <div className="-mx-4 -mt-4 flex min-h-14 items-center gap-3 border-b border-line bg-(--card) px-4 py-2 sm:-mx-5 sm:-mt-5 sm:px-5"><h3 className="mr-auto text-lg font-semibold">{text(language, menu[place][1])}</h3><span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--accent-soft) text-xs font-bold text-(--accent-ink)">{initials(people[who].name)}</span><span className="text-sm leading-tight font-semibold max-sm:hidden">{people[who].name}<span className="block text-xs font-normal text-sub">{text(language, people[who].title)}</span></span></div>
     <div>
       <p className="mb-2 text-sm font-semibold">{t('Kimin yerine geçmek istersin?', 'Who do you want to be?')}</p>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">{visible.map(id => { const person = people[id], on = who === id
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2">{visible.map(id => { const person = people[id], on = who === id
         return <button key={id} type="button" aria-pressed={on} onClick={() => choose(id)} className={`tactile relative flex min-h-14 min-w-0 items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left ${on ? 'border-(--accent) bg-hover' : 'border-line bg-tint hover:bg-hover'}`}>
           <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold ${on ? 'bg-(--accent) text-(--on-accent)' : 'bg-hover'}`}>{initials(person.name)}</span>
-          <span className="min-w-0"><span className="block truncate text-sm font-medium">{person.name}</span><span className="block text-xs leading-snug text-sub">{text(language, person.title)}</span></span>
+          <span className="min-w-0"><span className="block text-sm leading-snug font-medium">{person.name}</span><span className="block text-xs leading-snug text-sub">{text(language, person.title)}</span></span>
           {turn.includes(id) && <span className="absolute -top-2 right-2 rounded-full border border-(--warn-line) bg-(--warn-bg) px-2 text-xs font-semibold text-(--warn-ink)">{t('sırada', 'next')}</span>}
         </button> })}</div>
     </div>

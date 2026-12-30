@@ -8,6 +8,7 @@ import * as yanki from '../src/demos/yankiRules'
 import * as sezgen from '../src/demos/sezgenRules'
 import { looks } from '../src/demos/looks'
 import * as skop from '../src/demos/skopRules'
+import * as helm from '../src/demos/serverhelmRules'
 import type { Language } from '../src/portfolio'
 
 let count = 0
@@ -129,5 +130,18 @@ const moved = go([['ahmet', { type: 'approve' }, true], ['selin', { type: 'claim
 is([moved.late, skop.isOpen(moved), skop.stock(moved, 'mic')], [false, false, { free: 1, total: 3 }], 'a permanent transfer has no return')
 const refused = go([['selin', { type: 'reject', reason: 'x' }, false], ['ahmet', { type: 'reject', reason: ' ' }, false], ['ahmet', { type: 'reject', reason: 'Tarih sınavla çakışıyor' }, true], ['elif', ask('mic', '2027-01-10', '2027-01-12'), true]], asked)
 is(refused.reason, undefined, 'a new request starts clean')
+
+// ServerHelm: permissions are per member and per service, and a denied command is logged too.
+const denied = helm.command(helm.firstState, 'operator', 'restart', 'minecraft')
+is([denied.ok, denied.code, denied.state.running.minecraft, denied.state.audit.at(-1)!.code], [false, 403, true, 'FORBIDDEN'], 'operator may not restart yet')
+const allowed = helm.setAllowed(denied.state, 'operator', 'restart', 'minecraft', true)
+is([helm.command(allowed, 'operator', 'restart', 'minecraft').ok, helm.isCustomized(allowed.members.operator)], [true, true], 'the owner allows it')
+is(helm.command(helm.firstState, 'viewer', 'logs', 'minecraft').code, 403, 'a viewer reads no logs')
+is(helm.command(helm.firstState, 'owner', 'start', 'minecraft').ok, false, 'already running')
+is(helm.command(helm.firstState, 'owner', 'stop', 'terraria').ok, false, 'already stopped')
+is(helm.command(helm.firstState, 'operator', 'stop', 'valheim').state.running.valheim, false, 'operator stops valheim')
+is([helm.ackAlert(helm.firstState, 'viewer', 1, 'resolved').ok, helm.ackAlert(helm.firstState, 'operator', 1, 'resolved').state.alerts[0].state], [false, 'resolved'], 'alerts need the permission')
+is([helm.parse('  RESTART Minecraft ').verb, helm.parse('RESTART MINECRAFT').service, helm.parse('reboot').verb], ['restart', 'minecraft', undefined], 'console words')
+is(helm.isCustomized(helm.setPreset(helm.firstState, 'operator', 'operator').members.operator), false, 'back to the preset')
 
 console.log(`${count}/${count} demo checks passed`)
